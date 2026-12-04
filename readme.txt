@@ -1,0 +1,63 @@
+=== Windrose Towlines - Network Content ===
+Contributors: patricia70
+Tags: multisite, network, query loop, multilingual, aggregation
+Requires at least: 7.2
+Tested up to: 7.2
+Requires PHP: 8.4
+Stable tag: 0.1.0
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Network content for multisite: list posts of other sites in an Advanced Query Loop, by reading groups set in Network Admin.
+
+== Description ==
+
+A site lists posts of other sites of its network in a Query Loop of Advanced Query Loop, with the Query Loop's own design. The posts stay on their own site: nothing is copied, imported or fetched by RSS, and a click opens the post on its own site.
+
+Network administrators decide who reads whom, with **reading groups** (Network Admin, Settings, Windrose Towlines): reading sites, shared sites and post types. Sites can be chosen one by one, be every site of the network, a Windrose Sabir language group, or the shared sites of other groups ("All artists" reads "Rock" and "Jazz"). A site may be in several groups: headquarters can read every zone while each zone's main site reads its own branches.
+
+In the block editor, Advanced Query Loop's "AQL: Extensions" panel gets a **Network content** control on sites that may read others. The editor keeps showing this site's posts; preview the page to see the network list.
+
+On the site:
+
+* The newest (or latest modified) posts of the chosen sites, one page at a time; pagination counts the network list.
+* Each item says its language when it differs from the page (with the right direction for Arabic, Hebrew and other right-to-left languages), and its links carry hreflang.
+* Only published posts without a password, from public sites. Drafts, private and password-protected posts are never listed.
+* Fast on large networks: a small network index (site, post ID, type and dates, never content) chooses each page with two indexed queries, and lists are cached for visitors until a shared site changes a post.
+
+Windrose Towlines is part of the Windrose Suite, a free set of plugins and themes for WordPress networks: https://www.webpresencecare.com/windrose/ . Each Windrose plugin and theme works on its own.
+
+Source code, issues and build steps: https://github.com/webpresencecare/windrose-towlines
+
+Security: please report vulnerabilities privately through GitHub: https://github.com/webpresencecare/windrose-towlines/security/advisories/new . Never in a public support thread.
+
+== External services ==
+
+None. Windrose Towlines only reads posts of the same network, on the server. The bundled update library contacts the GitHub API (api.github.com) to check for and download updates of Windrose plugins: sent are the repository name and a "Windrose" User-Agent. GitHub terms: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service, privacy: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+
+== Privacy ==
+
+Windrose Towlines keeps no personal data and sets no cookies.
+
+== Uninstall ==
+
+Deleting the plugin removes its network index, the cached lists and the post types each site recorded. The reading groups are removed too when "Also delete the reading groups" is on (Network Admin, Settings, Windrose Towlines).
+
+== Frequently Asked Questions ==
+
+= Why does the editor show this site's posts? =
+
+The block editor reads each post of a Query Loop by its ID from the current site, and other sites' posts have IDs of their own that would mix with this site's. Preview the page to see the network list.
+
+= Which Advanced Query Loop settings work across sites? =
+
+Post types (several), order by date or modified date, items per page and offset. Settings that point to posts or terms of the current site (exclude the current post, include or exclude posts, post parent, taxonomy and meta queries) do not apply to other sites.
+
+= Is this plugin written with AI? =
+
+Yes. I write the Windrose plugins and themes with Claude Code, Anthropic's AI coding assistant: I design each feature, test it on real sites and review every release, and every commit written with Claude says so. Independent reviews are welcome on GitHub.
+
+== Changelog ==
+
+= 0.1.0 =
+* First version: reading groups, the network index, the Network content control in Advanced Query Loop, network lists with each item's language.

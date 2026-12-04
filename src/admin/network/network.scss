@@ -1,0 +1,45 @@
+.windrose-towlines-screen {
+	display: grid;
+	gap: 16px;
+	max-width: 1100px;
+
+	.components-card__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+
+		h2 {
+			margin: 0;
+			font-size: 1.1em;
+		}
+	}
+}
+
+.windrose-towlines-form {
+	display: grid;
+	gap: 16px;
+
+	&__actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+}
+
+.windrose-towlines-members {
+	display: grid;
+	gap: 8px;
+	padding: 12px 16px;
+	border: 1px solid #ddd;
+	border-radius: 2px;
+
+	legend {
+		padding: 0 4px;
+		font-weight: 600;
+	}
+
+	.description {
+		margin: 0;
+	}
+}

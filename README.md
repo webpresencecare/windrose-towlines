@@ -1,0 +1,99 @@
+# Windrose Towlines - Network Content
+
+> Part of **[the Windrose Suite](https://www.webpresencecare.com/windrose/)**: WordPress for networks of sites, private by default, multilingual if you want it, free for everyone. Each Windrose plugin and theme works on its own.
+
+Network content for WordPress multisite networks, part of the Windrose Suite. A site lists posts of other sites of its network in a Query Loop of [Advanced Query Loop](https://wordpress.org/plugins/advanced-query-loop/). The posts stay on their own site: nothing is copied, imported or fetched by RSS, and a click opens the post on its own site. Network administrators decide which site may read which sites, with **reading groups**.
+
+Requires WordPress 7.2, PHP 8.4 and Advanced Query Loop. Network-activated only. Works with or without Multisite Language Switcher; with Windrose Sabir, a reading group can follow a language group.
+
+## What it does
+
+- **Reading groups** (Network Admin, Settings, Windrose Towlines): each group has reading sites (they may list), shared sites (they are read) and post types. Reading and shared sites can be chosen one by one, be every site of the network (new sites join on their own), or a Windrose Sabir language group; shared sites can also be the shared sites of other groups, so "All artists" can read "Rock" and "Jazz", and a band added to "Rock" appears in both. A group cannot end up reading itself. A site may be in several groups.
+- **In the block editor**: Advanced Query Loop's "AQL: Extensions" panel gets a **Network content** control on sites that may read others: the groups to read and, optionally, only some of their sites. The editor keeps showing this site's posts (the block editor reads posts by ID from the current site only); preview the page to see the network list.
+- **On the site**: the Query Loop lists the newest posts (or the latest modified) of the chosen sites, with the Query Loop's own design (Post Title, Post Date, Featured Image, Excerpt and so on render each post on its own site). Each item says its language (`lang`, and `dir` for right-to-left languages) when it differs from the page, and its links carry `hreflang`. Pagination, Query Total and No Results count the network list.
+- **Only public content**: published posts without a password, of the group's post types, from public sites (not archived, spam or deleted). Drafts, private posts and password-protected posts are never listed.
+- **Advanced Query Loop's settings** that apply to the network list: post types (several), order by date or modified date, items per page, offset. Settings that point to posts or terms of the current site (exclude the current post, include or exclude posts, post parent, taxonomy and meta queries) do not apply to other sites.
+
+Examples: a global site listing the news of a hundred language sites; a headquarters reading every zone while each zone's main site reads its own branches; a record label listing the news of its musicians' sites, with a "Rock bands" site reading the rock band sites only.
+
+## How it stays fast
+
+A small **network index** (`{base_prefix}windrose_towlines_index`) holds one row per published post of a shared post type on a shared site: site, post ID, post type and dates, never content. A page of a list is chosen with two indexed queries, whatever the number of sites or posts; then each site present on the page is read once (one switch, its caches primed) to render its items. For visitors who are not logged in, the rendered list is cached on the reading site and rebuilt when a site of its groups publishes, updates or removes a post. Measured on a test network of 100 sites and 10,000 posts: choosing a page takes 1 to 5 ms, page 1 or page 30; a whole page of 10 items from 10 sites about 30 ms without any object cache.
+
+The index follows every post change (publish, update, unpublish, trash, delete, password) and every group change on its own; sites added to a group are filled in the background (WP-Cron, 20 sites per run). After changes made outside WordPress (a database import, for example), **Rebuild the index** on the network screen or `wp windrose-towlines rebuild`; `wp windrose-towlines check` compares the index with the posts.
+
+## Data
+
+| Name | Where | What |
+|---|---|---|
+| `windrose_towlines_groups` | network option | The reading groups: `{ id, label, readers, sources, post_types }`; members `{ all, sites, languages, groups }` |
+| `windrose_towlines_network` | network option | `{ delete_data }`: whether deleting the plugin deletes the groups |
+| `{base_prefix}windrose_towlines_index` | network table | `site_id`, `post_id`, `post_type`, `post_date_gmt`, `post_modified_gmt` |
+| `windrose_towlines_db`, `windrose_towlines_shared`, `windrose_towlines_queue`, `windrose_towlines_changed` | network options | Index schema version, sites and post types indexed, sites waiting to be filled, change counters per group |
+| `windrose_towlines_post_types` | site meta | The site's public post types, recorded when its admin loads (offered on the network screen) |
+| `windrose_towlines_list_*` | transients of reading sites | Rendered lists for visitors who are not logged in (one day at most) |
+| `query.windroseTowlines` | Query Loop block attribute | `{ groups, sites }` chosen in the editor |
+
+Hooks: WP-Cron events `windrose_towlines_fill` and `windrose_towlines_resync`. REST: `windrose-towlines/v1` (`/groups`, `/sites`, `/index/rebuild`, `/settings`), for network administrators only. WP-CLI: `wp windrose-towlines rebuild|check|status`.
+
+Uninstall: the index table, its options, the post type records and the cached lists always go; the reading groups only when "Also delete the reading groups" is on.
+
+## Privacy
+
+Windrose Towlines keeps no personal data and sets no cookies. It reads only published, public posts of the same network, on the server.
+
+## Outside services
+
+- **GitHub** (`api.github.com` and its download host): the server checks the plugin's releases for updates, about twice a day, and downloads a release when you update. No site or visitor data is sent.
+
+## Releasing
+
+1. Set the version in the plugin header and the `WINDROSE_TOWLINES_VERSION` constant (and in `stubs/constants.php`, `package.json`, `readme.txt`); `npm run build`; run the checks; commit.
+2. Wait for the green CI run of that commit, then tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` builds `windrose-towlines.zip` with `bin/build-zip.sh` and publishes the release.
+
+## Development
+
+JavaScript in `src/admin` (built into `build/admin`, committed): `network` (the network screen, React with WordPress components and DataViews, bundled: WordPress does not provide it) and `editor` (the Network content control, a fill of Advanced Query Loop's `AQLControls` slot). After every build, `bin/guard-build.mjs` adds the direct access guard to the generated PHP files.
+
+```
+npm install
+npm run format
+npm run build
+npm run lint:js
+npm run lint:style
+```
+
+PHP checks (`composer install` brings the tools):
+
+```
+vendor/bin/phpcs --standard=phpcs.xml.dist
+vendor/bin/phpstan analyse -c phpstan.neon.dist
+bin/install-wp-tests.sh /tmp/wp-tests           # WordPress nightly and the test library; DB_NAME, DB_USER, DB_PASSWORD, DB_HOST
+export WP_TESTS_DIR=/tmp/wp-tests/develop/tests/phpunit WP_TESTS_CONFIG_FILE_PATH=/tmp/wp-tests/wp-tests-config.php
+vendor/bin/phpunit                              # multisite
+vendor/bin/phpunit -c phpunit-single.xml.dist   # single site
+```
+
+PHPUnit runs on its own test database, never on a site's data; Advanced Query Loop is not needed there (the tests write the block markup it saves). The Playwright tests (`tests/e2e/`) run on a WordPress multisite with WP-CLI, Advanced Query Loop and this plugin active for the network, a French site `/fr/` and an Arabic site `/ar/`, with your own `playwright.config` (`baseURL` the main site, logged in as a super admin); they put the groups back and delete what they made.
+
+On GitHub (`.github/workflows/ci.yml`, every push to `main` and every pull request): php -l on PHP 8.4 and 8.5, PHPCS, PHPStan (PHP 8.4), JavaScript and style lint with a fresh build equal to the committed `build/`, PHPUnit multisite and single site on PHP 8.4 and 8.5 against the WordPress nightly. Playwright stays local (it needs a running network).
+
+## Status
+
+Updates come from this repository's GitHub releases: each download is checked against the sha256 digest GitHub publishes before it is installed. A wordpress.org version may come later, after independent reviews.
+
+## Security
+
+Please report vulnerabilities privately, never in a public issue: see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Reviews, tests and issues are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## How this code is written
+
+I write this plugin with Claude Code (Anthropic's AI coding assistant): I design each feature, test it on real sites and review every release. Commits written with Claude say so in a `Co-Authored-By` line. Human review is especially welcome.
+
+## Licence
+
+GPL-2.0-or-later.
