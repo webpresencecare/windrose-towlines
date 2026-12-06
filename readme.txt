@@ -4,7 +4,7 @@ Tags: multisite, network, query loop, multilingual, aggregation
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,6 +58,9 @@ Post types (several), order by date or modified date, items per page and offset.
 Yes. I write the Windrose plugins and themes with Claude Code, Anthropic's AI coding assistant: I design each feature, test it on real sites and review every release, and every commit written with Claude says so. Independent reviews are welcome on GitHub.
 
 == Changelog ==
+
+= 0.1.1 =
+* Fix: deleting a site no longer writes the next background job into that site's tables (jobs are always scheduled on the main site).
 
 = 0.1.0 =
 * First version: reading groups, the network index, the Network content control in Advanced Query Loop, network lists with each item's language.

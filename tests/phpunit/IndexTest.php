@@ -172,4 +172,21 @@ class IndexTest extends Towlines_TestCase {
 		$this->assertCount( array_sum( array_column( Index::compare(), 'live' ) ), $this->rows() );
 		$this->assertGreaterThanOrEqual( 3, count( $this->rows() ) );
 	}
+
+	public function test_jobs_are_scheduled_on_the_main_site_even_while_a_site_is_deleted(): void {
+		$site = self::factory()->blog->create();
+		switch_to_blog( $site );
+		Index::schedule_resync();
+		$this->assertFalse( wp_next_scheduled( Index::RESYNC_EVENT ), 'Nothing on the site being deleted.' );
+		restore_current_blog();
+		$this->assertNotFalse( wp_next_scheduled( Index::RESYNC_EVENT ) );
+		wp_clear_scheduled_hook( Index::RESYNC_EVENT );
+
+		// As Network Admin's delete does (wpmu_delete_blog()): switched to the site first.
+		switch_to_blog( $site );
+		wp_delete_site( $site );
+		restore_current_blog();
+		$this->assertNotFalse( wp_next_scheduled( Index::RESYNC_EVENT ), 'Deleting a site resyncs from the main site.' );
+		wp_clear_scheduled_hook( Index::RESYNC_EVENT );
+	}
 }

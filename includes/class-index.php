@@ -282,9 +282,22 @@ final class Index {
 	 * @return void
 	 */
 	public static function schedule_resync(): void {
-		if ( ! wp_next_scheduled( self::RESYNC_EVENT ) ) {
-			wp_schedule_single_event( time(), self::RESYNC_EVENT );
+		self::schedule( self::RESYNC_EVENT );
+	}
+
+	/**
+	 * Schedules a network job once, on the main site's WP-Cron: never on the current site, which may be one being
+	 * deleted (WordPress switches to a site before dropping its tables).
+	 *
+	 * @param string $event Event.
+	 * @return void
+	 */
+	private static function schedule( string $event ): void {
+		switch_to_blog( get_main_site_id() );
+		if ( ! wp_next_scheduled( $event ) ) {
+			wp_schedule_single_event( time(), $event );
 		}
+		restore_current_blog();
 	}
 
 	/**
@@ -347,8 +360,8 @@ final class Index {
 	private static function save_queue( array $queue ): void {
 		ksort( $queue );
 		update_site_option( self::QUEUE, $queue );
-		if ( array() !== $queue && ! wp_next_scheduled( self::FILL_EVENT ) ) {
-			wp_schedule_single_event( time(), self::FILL_EVENT );
+		if ( array() !== $queue ) {
+			self::schedule( self::FILL_EVENT );
 		}
 	}
 
