@@ -4,7 +4,7 @@ Tags: multisite, network, query loop, multilingual, aggregation
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.1.1
+Stable tag: 0.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Network content for multisite: list posts of other sites in an Advanced Query Lo
 
 == Description ==
 
-A site lists posts of other sites of its network in a Query Loop of Advanced Query Loop, with the Query Loop's own design. The posts stay on their own site: nothing is copied, imported or fetched by RSS, and a click opens the post on its own site.
+A site lists posts of other sites of its network in a Query Loop of Advanced Query Loop, with the Query Loop's own design. The posts stay on their own site: nothing is copied, imported or fetched by RSS, and a click opens the post on its own site. A reading group can also offer an RSS feed of the newest posts on each of its reading sites.
 
 Network administrators decide who reads whom, with **reading groups** (Network Admin, Settings, Windrose Towlines): reading sites, shared sites and post types. Sites can be chosen one by one, be every site of the network, a Windrose Sabir language group, or the shared sites of other groups ("All artists" reads "Rock" and "Jazz"). A site may be in several groups: headquarters can read every zone while each zone's main site reads its own branches.
 
@@ -22,8 +22,10 @@ On the site:
 
 * The newest (or latest modified) posts of the chosen sites, one page at a time; pagination counts the network list.
 * Each item says its language when it differs from the page (with the right direction for Arabic, Hebrew and other right-to-left languages), and its links carry hreflang.
+* Taxonomy filters of the Query Loop or of Advanced Query Loop apply on every site, by term slug: choose this site's "News" category to list the posts of every site's category with the slug `news`.
 * Only published posts without a password, from public sites. Drafts, private and password-protected posts are never listed.
-* Fast on large networks: a small network index (site, post ID, type and dates, never content) chooses each page with two indexed queries, and lists are cached for visitors until a shared site changes a post.
+* An RSS feed per reading group (when its "RSS feed" setting is on): each reading site offers the newest posts at its address followed by `/feed/towlines/<group ID>/`, excerpts only, each item with its language.
+* Fast on large networks: a small network index (site, post ID, type, dates and term slugs, never content) chooses each page with two indexed queries, and lists and feeds are cached until a shared site changes a post.
 
 Windrose Towlines is part of the Windrose Suite, a free set of plugins and themes for WordPress networks: https://www.webpresencecare.com/windrose/ . Each Windrose plugin and theme works on its own.
 
@@ -41,7 +43,7 @@ Windrose Towlines keeps no personal data and sets no cookies.
 
 == Uninstall ==
 
-Deleting the plugin removes its network index, the cached lists and the post types each site recorded. The reading groups are removed too when "Also delete the reading groups" is on (Network Admin, Settings, Windrose Towlines).
+Deleting the plugin removes its network index, the cached lists and feeds, and the post types each site recorded. The reading groups are removed too when "Also delete the reading groups" is on (Network Admin, Settings, Windrose Towlines).
 
 == Frequently Asked Questions ==
 
@@ -51,13 +53,22 @@ The block editor reads each post of a Query Loop by its ID from the current site
 
 = Which Advanced Query Loop settings work across sites? =
 
-Post types (several), order by date or modified date, items per page and offset. Settings that point to posts or terms of the current site (exclude the current post, include or exclude posts, post parent, taxonomy and meta queries) do not apply to other sites.
+Post types (several), order by date or modified date, items per page, offset, and taxonomy filters (the Query Loop's own and Advanced Query Loop's: IN, NOT IN, AND, EXISTS, NOT EXISTS, with children). Taxonomy filters match other sites' terms by slug: this site needs a term with the same slug to choose it (its name may differ, for example "News" here and "Actualités" on the French site, both with the slug `news`). Settings that point to posts of the current site (exclude the current post, include or exclude posts, post parent) and meta queries do not apply to other sites.
+
+= Where is a group's RSS feed? =
+
+Turn on "RSS feed" in the group (Network Admin, Settings, Windrose Towlines). Each reading site of the group then offers it at its address followed by `/feed/towlines/<group ID>/` (shown in the group), for example `https://example.com/feed/towlines/3/`. It holds the newest posts of the shared sites (as many as the site's "Syndication feeds show the most recent" setting, in Settings, Reading), with their excerpt only, never the full content.
 
 = Is this plugin written with AI? =
 
 Yes. I write the Windrose plugins and themes with Claude Code, Anthropic's AI coding assistant: I design each feature, test it on real sites and review every release, and every commit written with Claude says so. Independent reviews are welcome on GitHub.
 
 == Changelog ==
+
+= 0.2.0 =
+* New: an RSS feed per reading group on its reading sites (`/feed/towlines/<group ID>/`), switched on per group, with excerpts only and each item's language.
+* New: taxonomy filters of the Query Loop and of Advanced Query Loop apply across sites, by term slug.
+* The network index keeps each post's term slugs (a new column, filled again in the background after the update). The table is now upgraded on the first request after an update, so lists do not wait for an administrator.
 
 = 0.1.1 =
 * Fix: deleting a site no longer writes the next background job into that site's tables (jobs are always scheduled on the main site).

@@ -72,7 +72,7 @@ function NetworkControl( { attributes, setAttributes } ) {
 			id="windrose-towlines-network-control"
 			label={ __( 'Network content', 'windrose-towlines' ) }
 			help={ __(
-				'List posts of other sites (Windrose Towlines). The editor shows this site’s posts; preview the page to see the network list.',
+				'List posts of other sites (Windrose Towlines). The editor shows this site’s posts; preview the page to see the network list. Taxonomy filters apply on every site by term slug: create the same terms (same slugs) on this site to choose them.',
 				'windrose-towlines'
 			) }
 		>

@@ -1,12 +1,14 @@
 <?php
 /**
  * The network index: one row per published, password-free post of a shared post type on a shared site (Groups::shared()),
- * in the network table TABLE ({base_prefix}windrose_towlines_index). IDs, type and dates only, never content: the posts
- * stay on their sites and are rendered from there (Loop). Lets a page of a list spanning many sites be chosen with two
- * indexed queries, whatever the number of sites or posts.
+ * in the network table TABLE ({base_prefix}windrose_towlines_index). IDs, type, dates and term slugs only, never content:
+ * the posts stay on their sites and are rendered from there (Loop). Lets a page of a list spanning many sites be chosen
+ * with two indexed queries, whatever the number of sites or posts.
  *
- * - Writes: on every post status change and deletion on a shared site (one row replaced or deleted), and when a site
- *   is deleted.
+ * - Terms: the `terms` column holds the post's terms as " taxonomy:slug taxonomy:slug " (spaces around each token,
+ *   internal taxonomies left out), so a list filtered by terms matches them by slug on every site (terms_sql()).
+ * - Writes: on every post status change and deletion on a shared site (one row replaced or deleted), on term changes of
+ *   a post, a term's slug edit or deletion (the terms column of its posts), and when a site is deleted.
  * - Shared sites and post types change (a group saved, a site created, a language group changed): resync() compares
  *   with the snapshot (SNAPSHOT), deletes what is no longer shared and queues what is new (QUEUE); WP-Cron fills the
  *   queued sites, a few per run (BATCH). `wp windrose-towlines rebuild` and the screen's Rebuild do everything again.
@@ -25,14 +27,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Keeps and reads the index.
+ *
+ * @phpstan-type TermFilter list<array{relation: string, clauses: list<array{taxonomy: string, operator: string, slugs: list<string>}>}>
  */
 final class Index {
 
 	/** The table, after the base prefix. */
 	public const TABLE = 'windrose_towlines_index';
 
-	/** The table's schema version (network option DB_OPTION). */
-	public const DB_VERSION = '1';
+	/** The table's schema version (network option DB_OPTION). 2: the terms column. */
+	public const DB_VERSION = '2';
+
+	/** Site transient: an upgrade of the table is running (one request at a time). */
+	public const UPGRADE_LOCK = 'windrose_towlines_upgrading';
+
+	/** Taxonomies never indexed: core's internal ones (menus, links, themes, template part areas, pattern categories). */
+	public const SKIPPED_TAXONOMIES = array( 'nav_menu', 'link_category', 'wp_theme', 'wp_template_part_area', 'wp_pattern_category' );
+
+	/** Operators of a term clause, as WP_Tax_Query and Advanced Query Loop offer them. */
+	public const OPERATORS = array( 'IN', 'NOT IN', 'AND', 'EXISTS', 'NOT EXISTS' );
+
+	/** Posts refreshed per query when a term changes. */
+	public const TERM_BATCH = 500;
 
 	/** Network option: the schema version installed. */
 	public const DB_OPTION = 'windrose_towlines_db';
@@ -74,9 +90,12 @@ final class Index {
 		foreach ( array( 'added_blog_meta', 'updated_blog_meta', 'deleted_blog_meta' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'on_blog_meta' ), 10, 3 );
 		}
+		add_action( 'set_object_terms', array( __CLASS__, 'on_object_terms' ), 10, 4 );
+		add_action( 'deleted_term_relationships', array( __CLASS__, 'on_terms_removed' ), 10, 3 );
+		add_action( 'edited_term', array( __CLASS__, 'on_term_edited' ), 10, 3 );
 		add_action( self::FILL_EVENT, array( __CLASS__, 'run_fill' ) );
 		add_action( self::RESYNC_EVENT, array( __CLASS__, 'resync' ) );
-		add_action( 'admin_init', array( __CLASS__, 'maybe_install' ) );
+		add_action( 'init', array( __CLASS__, 'maybe_install' ), 1 );
 	}
 
 	/**
@@ -90,27 +109,43 @@ final class Index {
 	}
 
 	/**
-	 * Creates or updates the table when its version changed (network admin and activation only: never on the front).
+	 * Creates or updates the table when its version changed. A first install only from Network Admin, WP-Cron or
+	 * WP-CLI (activation does it too); an upgrade of an installed table on the first request after the plugin's update,
+	 * one request at a time, so lists and the index's writes do not wait for an administrator.
 	 *
 	 * @return void
 	 */
 	public static function maybe_install(): void {
-		if ( ( is_network_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) && self::DB_VERSION !== get_site_option( self::DB_OPTION ) ) {
-			self::install();
+		$stored = get_site_option( self::DB_OPTION );
+		if ( self::DB_VERSION === $stored ) {
+			return;
 		}
+		$upgrade = is_string( $stored ) && '' !== $stored;
+		if ( ! $upgrade && ! ( is_network_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
+			return;
+		}
+		if ( get_site_transient( self::UPGRADE_LOCK ) ) {
+			return;
+		}
+		set_site_transient( self::UPGRADE_LOCK, 1, MINUTE_IN_SECONDS );
+		self::install();
+		delete_site_transient( self::UPGRADE_LOCK );
 	}
 
 	/**
-	 * Creates the table (dbDelta) and syncs.
+	 * Creates or updates the table (dbDelta) and syncs. After an upgrade from an older schema every shared site is
+	 * filled again (WP-Cron, BATCH sites per run), which writes the new columns of the rows already there.
 	 *
 	 * @return void
 	 */
 	public static function install(): void {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$before  = get_site_option( self::DB_OPTION );
 		$table   = self::table();
 		$charset = $wpdb->get_charset_collate();
-		// Keys cover the queries (type, order column, site, post): the index answers a page without reading rows.
+		// Keys cover the queries (type, order column, site, post): the index answers a page without reading rows. The
+		// terms are read only for the rows those keys chose.
 		dbDelta(
 			"CREATE TABLE {$table} (
   site_id bigint(20) unsigned NOT NULL,
@@ -118,6 +153,7 @@ final class Index {
   post_type varchar(20) NOT NULL,
   post_date_gmt datetime NOT NULL,
   post_modified_gmt datetime NOT NULL,
+  terms text NOT NULL,
   PRIMARY KEY  (site_id,post_id),
   KEY type_date (post_type,post_date_gmt,site_id,post_id),
   KEY type_modified (post_type,post_modified_gmt,site_id,post_id)
@@ -125,6 +161,9 @@ final class Index {
 		);
 		update_site_option( self::DB_OPTION, self::DB_VERSION );
 		self::resync();
+		if ( is_string( $before ) && '' !== $before && self::DB_VERSION !== $before ) {
+			self::save_queue( array_replace( self::option_map( self::QUEUE ), Groups::shared() ) );
+		}
 	}
 
 	/**
@@ -204,9 +243,11 @@ final class Index {
 					'post_type'         => $post->post_type,
 					'post_date_gmt'     => self::gmt( $post->post_date_gmt, $post->post_date ),
 					'post_modified_gmt' => self::gmt( $post->post_modified_gmt, $post->post_modified ),
+					'terms'             => '',
 				),
-				array( '%d', '%d', '%s', '%s', '%s' )
+				array( '%d', '%d', '%s', '%s', '%s', '%s' )
 			);
+			self::refresh_terms( $site, array( $post->ID ) );
 		} else {
 			$changed = self::delete_rows( $site, array( $post->ID ) );
 		}
@@ -224,6 +265,137 @@ final class Index {
 	 */
 	private static function gmt( string $gmt, string $local ): string {
 		return ( '' === $gmt || '0000-00-00 00:00:00' === $gmt ) ? get_gmt_from_date( $local ) : $gmt;
+	}
+
+	/**
+	 * A post's terms changed (set or added): its row's terms follow.
+	 *
+	 * @param int    $object_id Post ID.
+	 * @param mixed  $terms     Terms (unused).
+	 * @param mixed  $tt_ids    Term taxonomy IDs (unused).
+	 * @param string $taxonomy  Taxonomy.
+	 * @return void
+	 */
+	public static function on_object_terms( $object_id, $terms = array(), $tt_ids = array(), $taxonomy = '' ): void {
+		if ( ! in_array( (string) $taxonomy, self::SKIPPED_TAXONOMIES, true ) ) {
+			self::terms_changed( array( (int) $object_id ) );
+		}
+	}
+
+	/**
+	 * Terms were removed from a post (deleted_term_relationships, whose third argument is the taxonomy).
+	 *
+	 * @param int    $object_id Post ID.
+	 * @param mixed  $tt_ids    Term taxonomy IDs (unused).
+	 * @param string $taxonomy  Taxonomy.
+	 * @return void
+	 */
+	public static function on_terms_removed( $object_id, $tt_ids, $taxonomy ): void {
+		self::on_object_terms( $object_id, array(), $tt_ids, $taxonomy );
+	}
+
+	/**
+	 * A term was edited (its slug may have changed): its posts' rows follow. A deleted term needs nothing here: core
+	 * removes it from its posts first (set_object_terms, deleted_term_relationships).
+	 *
+	 * @param int    $term_id  Term ID.
+	 * @param int    $tt_id    Term taxonomy ID.
+	 * @param string $taxonomy Taxonomy.
+	 * @return void
+	 */
+	public static function on_term_edited( $term_id, $tt_id, $taxonomy ): void {
+		if ( in_array( (string) $taxonomy, self::SKIPPED_TAXONOMIES, true ) || ! self::shares_current_site() ) {
+			return;
+		}
+		$posts = get_objects_in_term( (int) $term_id, (string) $taxonomy );
+		if ( is_array( $posts ) ) {
+			self::terms_changed( array_map( 'intval', $posts ) );
+		}
+	}
+
+	/**
+	 * Whether the current site is a shared site of a ready index.
+	 *
+	 * @return bool
+	 */
+	private static function shares_current_site(): bool {
+		return self::ready() && isset( Groups::shared()[ get_current_blog_id() ] );
+	}
+
+	/**
+	 * Refreshes the terms of some posts of the current site (rows of other posts are left alone), then bumps the
+	 * groups reading it when a row changed.
+	 *
+	 * @param int[] $posts Post IDs.
+	 * @return void
+	 */
+	private static function terms_changed( array $posts ): void {
+		$posts = array_values( array_unique( array_filter( $posts ) ) );
+		if ( array() === $posts || ! self::shares_current_site() ) {
+			return;
+		}
+		$site    = get_current_blog_id();
+		$changed = false;
+		foreach ( array_chunk( $posts, self::TERM_BATCH ) as $chunk ) {
+			$changed = self::refresh_terms( $site, $chunk ) || $changed;
+		}
+		if ( $changed ) {
+			self::bump( Groups::reading( $site ) );
+		}
+	}
+
+	/**
+	 * Writes the terms column of some rows of a site from its term tables (one query).
+	 *
+	 * @param int   $site  Site ID.
+	 * @param int[] $posts Post IDs (not empty).
+	 * @return bool Whether a row changed.
+	 */
+	private static function refresh_terms( int $site, array $posts ): bool {
+		global $wpdb;
+		$table = self::table();
+		$ids   = implode( ',', array_map( 'intval', $posts ) );
+		self::long_group_concat();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- Table names from core and the plugin; IDs are integers; values prepared.
+		$changed = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} i LEFT JOIN (" . self::terms_select( $site, " AND tr.object_id IN ({$ids})" ) . ") t ON t.object_id = i.post_id
+				SET i.terms = IF(t.tokens IS NULL, '', CONCAT(' ', t.tokens, ' '))
+				WHERE i.site_id = %d AND i.post_id IN ({$ids})",
+				$site
+			)
+		);
+		// phpcs:enable
+		return (bool) $changed;
+	}
+
+	/**
+	 * The subquery giving each post of a site its terms as "taxonomy:slug taxonomy:slug" (object_id, tokens).
+	 *
+	 * @param int    $site  Site ID.
+	 * @param string $where More conditions on `tr` (integers only).
+	 * @return string SQL.
+	 */
+	private static function terms_select( int $site, string $where = '' ): string {
+		global $wpdb;
+		$prefix  = $wpdb->get_blog_prefix( $site );
+		$skipped = "'" . implode( "','", array_map( 'esc_sql', self::SKIPPED_TAXONOMIES ) ) . "'";
+		return "SELECT tr.object_id, GROUP_CONCAT(DISTINCT CONCAT(tt.taxonomy, ':', te.slug) ORDER BY tt.taxonomy, te.slug SEPARATOR ' ') AS tokens
+			FROM {$prefix}term_relationships tr
+			INNER JOIN {$prefix}term_taxonomy tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+			INNER JOIN {$prefix}terms te ON te.term_id = tt.term_id
+			WHERE tt.taxonomy NOT IN ({$skipped}){$where}
+			GROUP BY tr.object_id";
+	}
+
+	/**
+	 * Raises GROUP_CONCAT's limit for this connection (1024 bytes by default: a post with many terms would be cut).
+	 *
+	 * @return void
+	 */
+	private static function long_group_concat(): void {
+		global $wpdb;
+		$wpdb->query( 'SET SESSION group_concat_max_len = 1048576' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A session setting.
 	}
 
 	/**
@@ -415,14 +587,17 @@ final class Index {
 		$posts = $wpdb->get_blog_prefix( $site ) . 'posts';
 		$table = self::table();
 		$in    = implode( ',', array_fill( 0, count( $types ), '%s' ) );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Table names from core; values prepared.
+		self::long_group_concat();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Table names from core; values prepared.
 		$wpdb->query(
 			$wpdb->prepare(
-				"REPLACE INTO {$table} (site_id, post_id, post_type, post_date_gmt, post_modified_gmt)
-				SELECT %d, ID, post_type,
-					IF(post_date_gmt = '0000-00-00 00:00:00', post_date, post_date_gmt),
-					IF(post_modified_gmt = '0000-00-00 00:00:00', post_modified, post_modified_gmt)
-				FROM {$posts} WHERE post_status = 'publish' AND post_password = '' AND post_type IN ({$in})",
+				"REPLACE INTO {$table} (site_id, post_id, post_type, post_date_gmt, post_modified_gmt, terms)
+				SELECT %d, p.ID, p.post_type,
+					IF(p.post_date_gmt = '0000-00-00 00:00:00', p.post_date, p.post_date_gmt),
+					IF(p.post_modified_gmt = '0000-00-00 00:00:00', p.post_modified, p.post_modified_gmt),
+					IF(t.tokens IS NULL, '', CONCAT(' ', t.tokens, ' '))
+				FROM {$posts} p LEFT JOIN (" . self::terms_select( $site ) . ") t ON t.object_id = p.ID
+				WHERE p.post_status = 'publish' AND p.post_password = '' AND p.post_type IN ({$in})",
 				$site,
 				...$types
 			)
@@ -504,27 +679,20 @@ final class Index {
 	 * @param string                   $order          ASC or DESC.
 	 * @param int                      $offset         Rows to skip.
 	 * @param int                      $limit          Rows.
+	 * @param array                    $terms          Term filter (terms_sql()).
+	 * @phpstan-param TermFilter $terms
 	 * @return array{rows: list<array{site: int, post: int}>, total: int}
 	 */
-	public static function page( array $sites_by_types, string $order_by, string $order, int $offset, int $limit ): array {
+	public static function page( array $sites_by_types, string $order_by, string $order, int $offset, int $limit, array $terms = array() ): array {
 		global $wpdb;
-		$conditions = array();
-		foreach ( $sites_by_types as $types => $sites ) {
-			$types = array_values( array_filter( explode( ',', (string) $types ) ) );
-			$sites = array_values( array_filter( array_map( 'intval', $sites ) ) );
-			if ( array() !== $types && array() !== $sites ) {
-				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Placeholders only; site IDs are integers.
-				$conditions[] = $wpdb->prepare( '(post_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ') AND site_id IN (' . implode( ',', $sites ) . '))', ...$types );
-			}
-		}
-		if ( array() === $conditions || ! self::ready() ) {
+		$where = self::where( $sites_by_types, $terms );
+		if ( '' === $where ) {
 			return array(
 				'rows'  => array(),
 				'total' => 0,
 			);
 		}
 		$table  = self::table();
-		$where  = implode( ' OR ', $conditions );
 		$column = self::ORDERS[ $order_by ] ?? self::ORDERS['date'];
 		$order  = 'ASC' === strtoupper( $order ) ? 'ASC' : 'DESC';
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table; conditions prepared above; the rendered list is cached (Loop).
@@ -541,6 +709,99 @@ final class Index {
 			),
 			'total' => $total,
 		);
+	}
+
+	/**
+	 * The WHERE clause of a list: its post types on their sites, and the term filter ('' when nothing can match).
+	 *
+	 * @param array<string, list<int>> $sites_by_types Post types joined by "," => site IDs.
+	 * @param array                    $terms          Term filter.
+	 * @phpstan-param TermFilter $terms
+	 * @return string
+	 */
+	private static function where( array $sites_by_types, array $terms ): string {
+		global $wpdb;
+		$conditions = array();
+		foreach ( $sites_by_types as $types => $sites ) {
+			$types = array_values( array_filter( explode( ',', (string) $types ) ) );
+			$sites = array_values( array_filter( array_map( 'intval', $sites ) ) );
+			if ( array() !== $types && array() !== $sites ) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Placeholders only; site IDs are integers.
+				$conditions[] = $wpdb->prepare( '(post_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ') AND site_id IN (' . implode( ',', $sites ) . '))', ...$types );
+			}
+		}
+		if ( array() === $conditions || ! self::ready() ) {
+			return '';
+		}
+		$where  = '(' . implode( ' OR ', $conditions ) . ')';
+		$filter = self::terms_sql( $terms );
+		return '' === $filter ? $where : $where . ' AND ' . $filter;
+	}
+
+	/**
+	 * SQL for a term filter on the terms column: groups joined by AND, each group's clauses by its relation (AND or
+	 * OR). A clause matches by slug, as WP_Tax_Query does by ID: IN (any slug; no slug: nothing matches), NOT IN (no
+	 * slug; none given: no condition), AND (every slug; none given: no condition), EXISTS and NOT EXISTS (any term of
+	 * the taxonomy).
+	 *
+	 * @param array $groups Term filter.
+	 * @phpstan-param TermFilter $groups
+	 * @return string SQL ('' for no condition).
+	 */
+	public static function terms_sql( array $groups ): string {
+		global $wpdb;
+		$parts = array();
+		foreach ( $groups as $group ) {
+			$or      = 'OR' === strtoupper( (string) ( $group['relation'] ?? 'AND' ) );
+			$clauses = array();
+			foreach ( $group['clauses'] ?? array() as $clause ) {
+				$taxonomy = sanitize_key( (string) ( $clause['taxonomy'] ?? '' ) );
+				$operator = strtoupper( (string) ( $clause['operator'] ?? 'IN' ) );
+				if ( '' === $taxonomy || ! in_array( $operator, self::OPERATORS, true ) ) {
+					continue;
+				}
+				$likes = array();
+				foreach ( (array) ( $clause['slugs'] ?? array() ) as $slug ) {
+					$slug = (string) $slug;
+					if ( '' !== $slug && ! str_contains( $slug, ' ' ) ) {
+						$likes[] = $wpdb->prepare( 'terms LIKE %s', '% ' . $wpdb->esc_like( $taxonomy . ':' . $slug ) . ' %' );
+					}
+				}
+				$any = $wpdb->prepare( 'terms LIKE %s', '% ' . $wpdb->esc_like( $taxonomy . ':' ) . '%' );
+				$sql = match ( $operator ) {
+					'IN'         => array() === $likes ? '0 = 1' : '(' . implode( ' OR ', $likes ) . ')',
+					'NOT IN'     => array() === $likes ? '' : 'NOT (' . implode( ' OR ', $likes ) . ')',
+					'AND'        => array() === $likes ? '' : '(' . implode( ' AND ', $likes ) . ')',
+					'EXISTS'     => $any,
+					'NOT EXISTS' => 'NOT ' . $any,
+				};
+				if ( '' !== $sql ) {
+					$clauses[] = $sql; // A clause without a condition is left out, as WP_Tax_Query does.
+				}
+			}
+			if ( array() !== $clauses ) {
+				$parts[] = '(' . implode( $or ? ' OR ' : ' AND ', $clauses ) . ')';
+			}
+		}
+		return implode( ' AND ', $parts );
+	}
+
+	/**
+	 * The latest modification date (GMT, MySQL format) among the rows of a list, or '' when it has none.
+	 *
+	 * @param array<string, list<int>> $sites_by_types Post types joined by "," => site IDs.
+	 * @param array                    $terms          Term filter.
+	 * @phpstan-param TermFilter $terms
+	 * @return string
+	 */
+	public static function last_modified( array $sites_by_types, array $terms = array() ): string {
+		global $wpdb;
+		$where = self::where( $sites_by_types, $terms );
+		if ( '' === $where ) {
+			return '';
+		}
+		$table = self::table();
+		return (string) $wpdb->get_var( "SELECT MAX(post_modified_gmt) FROM {$table} WHERE {$where}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table; conditions prepared in where().
 	}
 
 	/**

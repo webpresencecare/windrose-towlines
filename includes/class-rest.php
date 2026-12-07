@@ -170,6 +170,7 @@ final class Rest {
 				'queued' => Index::queued(),
 			),
 			'deleteData' => Settings::delete_data(),
+			'feedPath'   => 'feed/' . Feed::FEED . '/%d/',
 		);
 	}
 

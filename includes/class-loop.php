@@ -11,6 +11,9 @@
  *   it for such a query with the index's total, so they count the network list, not this site's posts.
  * - Each item carries the source site's language (lang, and dir when its direction differs) and its links an
  *   hreflang; links are built on the source site.
+ * - Term filters: Advanced Query Loop's taxonomy query (`tax_query`, terms by name) when the block has one, otherwise
+ *   the Query Loop's own (`taxQuery`, terms by ID), as on a list of this site's posts. The reading site's terms are
+ *   turned into slugs (with their children when asked) and matched by slug on every site (term_filter()).
  * - For visitors who are not logged in, the rendered list is kept in a transient of the reading site, rebuilt when a
  *   group it reads changes (Index::counters()).
  *
@@ -31,6 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Renders network lists.
  *
+ * @phpstan-import-type TermFilter from Index
  * @phpstan-type Selection array{rows: list<array{site: int, post: int}>, total: int, groups: list<int>, sites: list<int>}
  */
 final class Loop {
@@ -145,7 +149,8 @@ final class Loop {
 		$offset   = max( 0, (int) ( $query['offset'] ?? 0 ) );
 		$order_by = is_string( $query['orderBy'] ?? null ) && isset( Index::ORDERS[ $query['orderBy'] ] ) ? $query['orderBy'] : 'date';
 		$order    = is_string( $query['order'] ?? null ) && 'asc' === strtolower( $query['order'] ) ? 'ASC' : 'DESC';
-		$key      = md5( (string) wp_json_encode( array( $reader, $settings, self::requested_types( $query ), $per_page, $offset, $order_by, $order, $page, Index::counters(), get_site_option( Groups::OPTION ) ) ) );
+		$terms    = self::term_filter( $query );
+		$key      = md5( (string) wp_json_encode( array( $reader, $settings, self::requested_types( $query ), $per_page, $offset, $order_by, $order, $page, $terms, Index::counters(), get_site_option( Groups::OPTION ) ) ) );
 		if ( isset( self::$selections[ $key ] ) ) {
 			return self::$selections[ $key ];
 		}
@@ -158,18 +163,39 @@ final class Loop {
 		if ( null === $settings ) {
 			return $empty;
 		}
-		$wanted  = self::requested_types( $query );
+		$scope = self::scope( $reader, $settings['groups'], self::requested_types( $query ), $settings['sites'] );
+		$found = Index::page( $scope['by_type'], $order_by, $order, $offset + ( max( 1, $page ) - 1 ) * $per_page, $per_page, $terms );
+
+		self::$selections[ $key ] = array(
+			'rows'   => $found['rows'],
+			'total'  => max( 0, $found['total'] - $offset ),
+			'groups' => $scope['groups'],
+			'sites'  => $scope['sites'],
+		);
+		return self::$selections[ $key ];
+	}
+
+	/**
+	 * What a reading site may list from some groups: post types => public sites, the groups used and every site.
+	 *
+	 * @param int      $reader Reading site.
+	 * @param int[]    $chosen Group IDs.
+	 * @param string[] $wanted Post types asked for.
+	 * @param int[]    $only   Only these sites (empty: every site of the groups).
+	 * @return array{by_type: array<string, list<int>>, groups: list<int>, sites: list<int>}
+	 */
+	public static function scope( int $reader, array $chosen, array $wanted, array $only = array() ): array {
 		$by_type = array();
 		$groups  = array();
 		$all     = array();
 		foreach ( Groups::readable_by( $reader ) as $group ) {
-			if ( ! in_array( $group['id'], $settings['groups'], true ) ) {
+			if ( ! in_array( $group['id'], $chosen, true ) ) {
 				continue;
 			}
 			$types = array_values( array_intersect( $wanted, $group['post_types'] ) );
 			$sites = Groups::public_sites( Groups::sources( $group['id'] ) );
-			if ( array() !== $settings['sites'] ) {
-				$sites = array_values( array_intersect( $sites, $settings['sites'] ) );
+			if ( array() !== $only ) {
+				$sites = array_values( array_intersect( $sites, $only ) );
 			}
 			if ( array() === $types || array() === $sites ) {
 				continue;
@@ -180,15 +206,124 @@ final class Loop {
 			$groups[]             = $group['id'];
 			$all                  = array_merge( $all, $sites );
 		}
-		$found = Index::page( $by_type, $order_by, $order, $offset + ( max( 1, $page ) - 1 ) * $per_page, $per_page );
-
-		self::$selections[ $key ] = array(
-			'rows'   => $found['rows'],
-			'total'  => max( 0, $found['total'] - $offset ),
-			'groups' => $groups,
-			'sites'  => array_values( array_unique( $all ) ),
+		return array(
+			'by_type' => $by_type,
+			'groups'  => $groups,
+			'sites'   => array_values( array_unique( $all ) ),
 		);
-		return self::$selections[ $key ];
+	}
+
+	/**
+	 * The block's term filter, with the reading site's terms as slugs (for Index::terms_sql()). Advanced Query Loop's
+	 * `tax_query` replaces the Query Loop's `taxQuery` when the block has one, as it does for this site's posts.
+	 * Terms this site does not have are left out, as WP_Tax_Query leaves out unknown IDs.
+	 *
+	 * @param array<string, mixed> $query The `query` attribute.
+	 * @return array
+	 * @phpstan-return TermFilter
+	 */
+	public static function term_filter( array $query ): array {
+		$aql = $query['tax_query'] ?? null;
+		if ( is_array( $aql ) && array() !== $aql ) {
+			$queries = is_array( $aql['queries'] ?? null ) ? $aql['queries'] : array();
+			$clauses = array();
+			foreach ( $queries as $clause ) {
+				if ( ! is_array( $clause ) || ! is_string( $clause['taxonomy'] ?? null ) || ! is_array( $clause['terms'] ?? null ) || array() === $clause['terms'] ) {
+					continue;
+				}
+				$taxonomy = sanitize_key( $clause['taxonomy'] );
+				$operator = strtoupper( is_string( $clause['operator'] ?? null ) ? $clause['operator'] : 'IN' );
+				$children = filter_var( $clause['include_children'] ?? false, FILTER_VALIDATE_BOOLEAN );
+				$terms    = array();
+				foreach ( $clause['terms'] as $name ) {
+					$term = is_scalar( $name ) ? get_term_by( 'name', (string) $name, $taxonomy ) : false;
+					if ( $term instanceof \WP_Term ) {
+						$terms[] = $term;
+					}
+				}
+				$clauses[] = array(
+					'taxonomy' => $taxonomy,
+					'operator' => in_array( $operator, Index::OPERATORS, true ) ? $operator : 'IN',
+					'slugs'    => self::slugs( $terms, $taxonomy, $children ),
+				);
+			}
+			$relation = count( $clauses ) > 1 && 'OR' === strtoupper( is_string( $aql['relation'] ?? null ) ? $aql['relation'] : '' ) ? 'OR' : 'AND';
+			return array() === $clauses ? array() : array(
+				array(
+					'relation' => $relation,
+					'clauses'  => $clauses,
+				),
+			);
+		}
+
+		$core = $query['taxQuery'] ?? null;
+		if ( ! is_array( $core ) || array() === $core ) {
+			return array();
+		}
+		// Old format { taxonomy: [ IDs ] }; new format { include: { taxonomy: [ IDs ] }, exclude: { ... } }.
+		$parts   = array_diff( array_keys( $core ), array( 'include', 'exclude' ) ) ? array( 'IN' => $core ) : array(
+			'IN'     => is_array( $core['include'] ?? null ) ? $core['include'] : array(),
+			'NOT IN' => is_array( $core['exclude'] ?? null ) ? $core['exclude'] : array(),
+		);
+		$clauses = array();
+		foreach ( $parts as $operator => $by_taxonomy ) {
+			foreach ( $by_taxonomy as $taxonomy => $ids ) {
+				$taxonomy = sanitize_key( (string) $taxonomy );
+				$ids      = array_filter( array_map( 'intval', is_array( $ids ) ? $ids : array() ) );
+				if ( array() === $ids || ! is_taxonomy_viewable( $taxonomy ) ) {
+					continue;
+				}
+				$terms = array();
+				foreach ( $ids as $id ) {
+					$term = get_term( $id, $taxonomy );
+					if ( $term instanceof \WP_Term ) {
+						$terms[] = $term;
+					}
+				}
+				$clauses[] = array(
+					'taxonomy' => $taxonomy,
+					'operator' => (string) $operator,
+					'slugs'    => self::slugs( $terms, $taxonomy, false ),
+				);
+			}
+		}
+		return array() === $clauses ? array() : array(
+			array(
+				'relation' => 'AND',
+				'clauses'  => $clauses,
+			),
+		);
+	}
+
+	/**
+	 * Slugs of terms, with their children's when asked (as this site knows them).
+	 *
+	 * @param \WP_Term[] $terms    Terms.
+	 * @param string     $taxonomy Taxonomy.
+	 * @param bool       $children With children.
+	 * @return list<string>
+	 */
+	private static function slugs( array $terms, string $taxonomy, bool $children ): array {
+		$slugs = array();
+		foreach ( $terms as $term ) {
+			$slugs[] = $term->slug;
+			if ( $children && is_taxonomy_hierarchical( $taxonomy ) ) {
+				$below = get_terms(
+					array(
+						'taxonomy'   => $taxonomy,
+						'child_of'   => $term->term_id,
+						'hide_empty' => false,
+						'fields'     => 'slugs',
+					)
+				);
+				if ( is_array( $below ) ) {
+					$slugs = array_merge( $slugs, array_map( 'strval', $below ) );
+				}
+			}
+		}
+		$slugs = array_values( array_unique( $slugs ) );
+		sort( $slugs );
+		return $slugs;
 	}
 
 	/**
@@ -249,23 +384,13 @@ final class Loop {
 	 * @return string
 	 */
 	private static function render_rows( array $attributes, \WP_Block $block, array $rows ): string {
-		$by_site = array();
-		foreach ( $rows as $index => $row ) {
-			$by_site[ $row['site'] ][ $index ] = $row['post'];
-		}
 		$enhanced    = (bool) ( $block->context['enhancedPagination'] ?? false );
 		$reader_lang = self::language( (string) get_option( 'WPLANG', '' ) );
-		$items       = array();
-		foreach ( $by_site as $site => $posts ) {
-			switch_to_blog( $site );
-			try {
-				$items += self::render_site( $block, $site, $posts, $reader_lang, $enhanced );
-			} finally {
-				restore_current_blog();
-			}
-		}
-		wp_reset_postdata();
-		ksort( $items );
+		$items       = self::each_post(
+			$rows,
+			static fn( \WP_Post $post, int $site, string $lang ): string => self::render_item( $block, $post, $site, $lang, $reader_lang, $enhanced ),
+			true
+		);
 
 		$classnames = '';
 		if ( isset( $attributes['style']['elements']['link']['color']['text'] ) ) {
@@ -282,82 +407,111 @@ final class Loop {
 	}
 
 	/**
-	 * Renders one site's items (called while switched to it).
+	 * Walks rows site by site (one switch per site, caches primed, links built on each post's own site) and renders
+	 * each post that may be listed (published, without a password), in the rows' order. Used by lists and feeds.
 	 *
-	 * @param \WP_Block       $block       Post Template block.
-	 * @param int             $site        Site ID.
-	 * @param array<int, int> $posts       Position => post ID.
-	 * @param string          $reader_lang The reading site's language (BCP 47).
-	 * @param bool            $enhanced    Enhanced pagination.
-	 * @return array<int, string> Position => item HTML.
+	 * @param list<array{site: int, post: int}>       $rows       Rows.
+	 * @param callable(\WP_Post, int, string): string $render     Renders a post (post, site, its language), while switched to its site.
+	 * @param bool                                    $thumbnails Also prime the featured images.
+	 * @return array<int, string> Position => output, sorted.
 	 */
-	private static function render_site( \WP_Block $block, int $site, array $posts, string $reader_lang, bool $enhanced ): array {
-		_prime_post_caches( array_values( $posts ), true, true );
-		$thumbnails = array();
-		foreach ( $posts as $post_id ) {
-			$thumbnail = (int) get_post_meta( $post_id, '_thumbnail_id', true );
-			if ( $thumbnail > 0 ) {
-				$thumbnails[] = $thumbnail;
-			}
+	public static function each_post( array $rows, callable $render, bool $thumbnails = false ): array {
+		$by_site = array();
+		foreach ( $rows as $position => $row ) {
+			$by_site[ $row['site'] ][ $position ] = $row['post'];
 		}
-		if ( array() !== $thumbnails ) {
-			_prime_post_caches( $thumbnails, false, true );
-		}
-		$lang  = self::language( (string) get_option( 'WPLANG', '' ) );
-		$home  = trailingslashit( home_url() );
 		$items = array();
-		$link  = static function ( $url, $post ) {
-			// A post type not registered here (only on its own site): a plain link on its site, which redirects.
-			return $post instanceof \WP_Post && ! post_type_exists( $post->post_type ) ? add_query_arg(
-				array(
-					'post_type' => $post->post_type,
-					'p'         => $post->ID,
-				),
-				home_url( '/' )
-			) : $url;
-		};
-		add_filter( 'post_type_link', $link, 10, 2 );
-		try {
-			foreach ( $posts as $position => $post_id ) {
-				$post = get_post( $post_id );
-				if ( ! $post instanceof \WP_Post || 'publish' !== $post->post_status || '' !== $post->post_password ) {
-					continue;
-				}
-				$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As core's Post Template does through the_post().
-				setup_postdata( $post );
-				$instance              = $block->parsed_block;
-				$instance['blockName'] = 'core/null';
-				$context               = static function ( $context ) use ( $post ) {
-					$context['postType'] = $post->post_type;
-					$context['postId']   = $post->ID;
-					return $context;
-				};
-				add_filter( 'render_block_context', $context, 1 );
-				$html = ( new \WP_Block( $instance ) )->render( array( 'dynamic' => false ) );
-				remove_filter( 'render_block_context', $context, 1 );
-
-				$item = new \WP_HTML_Tag_Processor( '<li>' . $html . '</li>' );
-				$item->next_tag();
-				$item->set_attribute( 'class', implode( ' ', get_post_class( 'wp-block-post windrose-towlines-item', $post ) ) );
-				if ( $enhanced ) {
-					$item->set_attribute( 'data-wp-key', 'post-template-item-' . $site . '-' . $post->ID );
-				}
-				if ( $lang !== $reader_lang ) {
-					$item->set_attribute( 'lang', $lang );
-					$item->set_attribute( 'dir', self::is_rtl( $lang ) ? 'rtl' : 'ltr' );
-					while ( $item->next_tag( array( 'tag_name' => 'A' ) ) ) {
-						$href = $item->get_attribute( 'href' );
-						if ( is_string( $href ) && str_starts_with( $href, $home ) ) {
-							$item->set_attribute( 'hreflang', $lang );
-						}
+		$link  = array( __CLASS__, 'source_link' );
+		foreach ( $by_site as $site => $posts ) {
+			switch_to_blog( $site );
+			add_filter( 'post_type_link', $link, 10, 2 );
+			try {
+				_prime_post_caches( array_values( $posts ), true, true );
+				if ( $thumbnails ) {
+					$images = array_filter( array_map( static fn( int $id ): int => (int) get_post_meta( $id, '_thumbnail_id', true ), $posts ) );
+					if ( array() !== $images ) {
+						_prime_post_caches( array_values( $images ), false, true );
 					}
 				}
-				$items[ $position ] = $item->get_updated_html();
+				$lang = self::language( (string) get_option( 'WPLANG', '' ) );
+				foreach ( $posts as $position => $post_id ) {
+					$post = get_post( $post_id );
+					if ( ! $post instanceof \WP_Post || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+						continue;
+					}
+					$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As core's loops do through the_post().
+					setup_postdata( $post );
+					$items[ $position ] = $render( $post, $site, $lang );
+				}
+			} finally {
+				remove_filter( 'post_type_link', $link, 10 );
+				restore_current_blog();
 			}
-		} finally {
-			remove_filter( 'post_type_link', $link, 10 );
 		}
+		wp_reset_postdata();
+		ksort( $items );
 		return $items;
+	}
+
+	/**
+	 * Renders one item of a list (called while switched to its site, the post set up).
+	 *
+	 * @param \WP_Block $block       Post Template block.
+	 * @param \WP_Post  $post        Post.
+	 * @param int       $site        Its site.
+	 * @param string    $lang        Its site's language (BCP 47).
+	 * @param string    $reader_lang The reading site's language.
+	 * @param bool      $enhanced    Enhanced pagination.
+	 * @return string
+	 */
+	private static function render_item( \WP_Block $block, \WP_Post $post, int $site, string $lang, string $reader_lang, bool $enhanced ): string {
+		$instance              = $block->parsed_block;
+		$instance['blockName'] = 'core/null';
+		$context               = static function ( $context ) use ( $post ) {
+			$context['postType'] = $post->post_type;
+			$context['postId']   = $post->ID;
+			return $context;
+		};
+		add_filter( 'render_block_context', $context, 1 );
+		$html = ( new \WP_Block( $instance ) )->render( array( 'dynamic' => false ) );
+		remove_filter( 'render_block_context', $context, 1 );
+
+		$item = new \WP_HTML_Tag_Processor( '<li>' . $html . '</li>' );
+		$item->next_tag();
+		$item->set_attribute( 'class', implode( ' ', get_post_class( 'wp-block-post windrose-towlines-item', $post ) ) );
+		if ( $enhanced ) {
+			$item->set_attribute( 'data-wp-key', 'post-template-item-' . $site . '-' . $post->ID );
+		}
+		if ( $lang !== $reader_lang ) {
+			$home = trailingslashit( home_url() );
+			$item->set_attribute( 'lang', $lang );
+			$item->set_attribute( 'dir', self::is_rtl( $lang ) ? 'rtl' : 'ltr' );
+			while ( $item->next_tag( array( 'tag_name' => 'A' ) ) ) {
+				$href = $item->get_attribute( 'href' );
+				if ( is_string( $href ) && str_starts_with( $href, $home ) ) {
+					$item->set_attribute( 'hreflang', $lang );
+				}
+			}
+		}
+		return $item->get_updated_html();
+	}
+
+	/**
+	 * A post's link on its own site (filter post_type_link, while switched to it): a post type not registered in this
+	 * request (only on its own site) gets a plain link on its site, which redirects.
+	 *
+	 * @param string $url  Link.
+	 * @param mixed  $post Post.
+	 * @return string
+	 */
+	public static function source_link( $url, $post ): string {
+		return $post instanceof \WP_Post && ! post_type_exists( $post->post_type ) ? add_query_arg(
+			array(
+				'post_type' => $post->post_type,
+				'p'         => $post->ID,
+			),
+			home_url( '/' )
+		) : (string) $url;
 	}
 
 	/**

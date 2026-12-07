@@ -39,6 +39,7 @@ const EMPTY_GROUP = {
 	readers: EMPTY_MEMBERS,
 	sources: EMPTY_MEMBERS,
 	post_types: [ 'post' ],
+	feed: false,
 };
 
 const DEFAULT_VIEW = {
@@ -49,7 +50,7 @@ const DEFAULT_VIEW = {
 	perPage: 20,
 	sort: { field: 'label', direction: 'asc' },
 	titleField: 'label',
-	fields: [ 'readers', 'sources', 'post_types' ],
+	fields: [ 'readers', 'sources', 'post_types', 'feed' ],
 	layout: {},
 };
 
@@ -387,6 +388,30 @@ function GroupModal( { group, state, known, onKnow, onSave, onClose } ) {
 						/>
 					) ) }
 				</fieldset>
+				<ToggleControl
+					__nextHasNoMarginBottom
+					label={ __( 'RSS feed', 'windrose-towlines' ) }
+					help={
+						draft.id
+							? sprintf(
+									/* translators: %s: the end of a feed address, for example feed/towlines/3/. */
+									__(
+										'Each reading site offers the newest posts of the shared sites (excerpts only) at its address followed by %s.',
+										'windrose-towlines'
+									),
+									state.feedPath.replace(
+										'%d',
+										String( draft.id )
+									)
+								)
+							: __(
+									'Each reading site offers the newest posts of the shared sites (excerpts only); the address is shown once the group is saved.',
+									'windrose-towlines'
+								)
+					}
+					checked={ !! draft.feed }
+					onChange={ ( feed ) => set( { feed } ) }
+				/>
 				<div className="windrose-towlines-form__actions">
 					<Button variant="tertiary" onClick={ onClose }>
 						{ __( 'Cancel', 'windrose-towlines' ) }
@@ -492,6 +517,15 @@ function NetworkScreen() {
 				label: __( 'Post types', 'windrose-towlines' ),
 				enableSorting: false,
 				getValue: ( { item } ) => item.post_types.join( ', ' ),
+			},
+			{
+				id: 'feed',
+				label: __( 'RSS feed', 'windrose-towlines' ),
+				enableSorting: false,
+				getValue: ( { item } ) =>
+					item.feed
+						? state.feedPath.replace( '%d', String( item.id ) )
+						: __( 'Off', 'windrose-towlines' ),
 			},
 		],
 		[ state ]

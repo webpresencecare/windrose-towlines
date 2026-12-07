@@ -131,6 +131,35 @@ abstract class Towlines_TestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The terms column of a post's row (null when it has no row).
+	 *
+	 * @param int $site Site ID.
+	 * @param int $post Post ID.
+	 * @return string|null
+	 */
+	protected function terms_of( int $site, int $post ): ?string {
+		global $wpdb;
+		return $wpdb->get_var( $wpdb->prepare( 'SELECT terms FROM ' . Index::table() . ' WHERE site_id = %d AND post_id = %d', $site, $post ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Tests.
+	}
+
+	/**
+	 * A term on a site.
+	 *
+	 * @param int    $site     Site ID.
+	 * @param string $name     Name.
+	 * @param string $taxonomy Taxonomy.
+	 * @param int    $above    Parent term ID.
+	 * @return int Term ID.
+	 */
+	protected function term( int $site, string $name, string $taxonomy = 'category', int $above = 0 ): int {
+		switch_to_blog( $site );
+		$term = wp_insert_term( $name, $taxonomy, array( 'parent' => $above ) );
+		restore_current_blog();
+		$this->assertIsArray( $term, is_wp_error( $term ) ? $term->get_error_message() : '' );
+		return (int) $term['term_id'];
+	}
+
+	/**
 	 * A user with a role on the current site, made a super admin when asked.
 	 *
 	 * @param string $role  Role.

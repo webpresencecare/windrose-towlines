@@ -31,6 +31,7 @@ final class Plugin {
 		Groups::init();
 		Index::init();
 		Loop::init();
+		Feed::init();
 		Settings::init();
 		Editor::init();
 		Rest::init();

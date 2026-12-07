@@ -3,11 +3,12 @@
  * as a super admin, and WP-CLI reaches it (WordPress in /var/www/html/web). Both plugins must be active for the
  * network; the network needs a French site /fr/ and an Arabic site /ar/.
  *
- * The network screen: a reading group added (main site reads /fr/ and /ar/), shown in the list, accessibility (axe,
- * WCAG 2.2 AA). A page on the main site with an Advanced Query Loop reading that group: a visitor sees the French and
- * Arabic posts, with their language and direction, and a click opens the post on its own site. The editor offers the
- * group in the Query Loop's "Network content" control. Everything made here carries STAMP and is deleted at the end;
- * the groups are put back as they were and the index rebuilt.
+ * The network screen: a reading group added (main site reads /fr/ and /ar/) with its RSS feed on, shown in the list,
+ * accessibility (axe, WCAG 2.2 AA). A page on the main site with an Advanced Query Loop reading that group: a visitor
+ * sees the French and Arabic posts, with their language and direction, and a click opens the post on its own site. A
+ * taxonomy filter of the main site's category matches the French category with the same slug. The group's feed answers
+ * with both posts. The editor offers the group in the Query Loop's "Network content" control. Everything made here
+ * carries STAMP and is deleted at the end; the groups are put back as they were and the index rebuilt.
  */
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
@@ -24,6 +25,8 @@ test.describe.configure( { mode: 'serial' } );
 let root = '';
 let saved = null;
 const made = []; // [ site path, post ID ]
+const terms = []; // [ site path, term ID ]
+const TERM_SLUG = `towlines-${ STAMP }`;
 let pageId = 0;
 let groupId = 0;
 
@@ -40,7 +43,7 @@ const tryWp = ( url, ...args ) => {
 		return null;
 	}
 };
-const post = ( path, title ) => {
+const post = ( path, title, ...extra ) => {
 	const id = Number(
 		wp(
 			`${ root }${ path }`,
@@ -48,10 +51,59 @@ const post = ( path, title ) => {
 			'create',
 			'--post_status=publish',
 			`--post_title=${ title }`,
+			...extra,
 			'--porcelain'
 		)
 	);
 	made.push( [ path, id ] );
+	return id;
+};
+const category = ( path, name ) => {
+	const id = Number(
+		wp(
+			`${ root }${ path }`,
+			'term',
+			'create',
+			'category',
+			name,
+			`--slug=${ TERM_SLUG }`,
+			'--porcelain'
+		)
+	);
+	terms.push( [ path, id ] );
+	return id;
+};
+const listPage = ( title, query ) => {
+	const attributes = {
+		queryId: 31,
+		query: {
+			perPage: 10,
+			postType: 'post',
+			order: 'desc',
+			orderBy: 'date',
+			inherit: false,
+			windroseTowlines: { groups: [ groupId ] },
+			...query,
+		},
+		namespace: 'advanced-query-loop',
+	};
+	const content =
+		`<!-- wp:query ${ JSON.stringify( attributes ) } --><div class="wp-block-query">` +
+		'<!-- wp:post-template --><!-- wp:post-title {"isLink":true} /--><!-- /wp:post-template -->' +
+		'</div><!-- /wp:query -->';
+	const id = Number(
+		wp(
+			`${ root }/`,
+			'post',
+			'create',
+			'--post_type=page',
+			'--post_status=publish',
+			`--post_title=${ title }`,
+			`--post_content=${ content }`,
+			'--porcelain'
+		)
+	);
+	made.push( [ '/', id ] );
 	return id;
 };
 
@@ -78,7 +130,12 @@ test.beforeAll( () => {
 		GROUPS,
 		'--format=json'
 	);
-	post( '/fr/', `Bonjour ${ STAMP }` );
+	category( '/', `Network news ${ STAMP }` );
+	post(
+		'/fr/',
+		`Bonjour ${ STAMP }`,
+		`--post_category=${ category( '/fr/', `Actualités ${ STAMP }` ) }`
+	);
 	post( '/ar/', `مرحبا ${ STAMP }` );
 } );
 
@@ -90,6 +147,15 @@ test.afterAll( () => {
 			'delete',
 			String( id ),
 			'--force'
+		);
+	}
+	for ( const [ path, id ] of terms ) {
+		tryWp(
+			`${ root }${ path }`,
+			'term',
+			'delete',
+			'category',
+			String( id )
 		);
 	}
 	if ( null === saved ) {
@@ -137,6 +203,7 @@ test( 'network screen: a reading group for the languages', async ( {
 			.first()
 			.click();
 	}
+	await dialog.getByRole( 'checkbox', { name: 'RSS feed' } ).check();
 	await expectNoAxeViolations( page, '.components-modal__frame' );
 	await dialog.getByRole( 'button', { name: 'Save' } ).click();
 	await expect(
@@ -155,43 +222,18 @@ test( 'network screen: a reading group for the languages', async ( {
 	const groups = JSON.parse(
 		wp( `${ root }/`, 'site', 'option', 'get', GROUPS, '--format=json' )
 	);
-	groupId = groups.find( ( g ) => g.label === `Languages ${ STAMP }` ).id;
+	const group = groups.find( ( g ) => g.label === `Languages ${ STAMP }` );
+	groupId = group.id;
 	expect( groupId ).toBeGreaterThan( 0 );
+	expect( group.feed ).toBe( true );
+	await expect( row ).toContainText( `feed/towlines/${ groupId }/` );
 } );
 
 test( 'a visitor sees the French and Arabic posts on the main site', async ( {
 	browser,
 } ) => {
 	test.skip( ! groupId, 'Needs the group of the first test.' );
-	const attributes = {
-		queryId: 31,
-		query: {
-			perPage: 10,
-			postType: 'post',
-			order: 'desc',
-			orderBy: 'date',
-			inherit: false,
-			windroseTowlines: { groups: [ groupId ] },
-		},
-		namespace: 'advanced-query-loop',
-	};
-	const content =
-		`<!-- wp:query ${ JSON.stringify( attributes ) } --><div class="wp-block-query">` +
-		'<!-- wp:post-template --><!-- wp:post-title {"isLink":true} /--><!-- /wp:post-template -->' +
-		'</div><!-- /wp:query -->';
-	pageId = Number(
-		wp(
-			`${ root }/`,
-			'post',
-			'create',
-			'--post_type=page',
-			'--post_status=publish',
-			`--post_title=Network ${ STAMP }`,
-			`--post_content=${ content }`,
-			'--porcelain'
-		)
-	);
-	made.push( [ '/', pageId ] );
+	pageId = listPage( `Network ${ STAMP }`, {} );
 	const link = wp( `${ root }/`, 'post', 'url', String( pageId ) );
 
 	const context = await browser.newContext( {
@@ -219,6 +261,66 @@ test( 'a visitor sees the French and Arabic posts on the main site', async ( {
 		page.getByRole( 'heading', { name: `Bonjour ${ STAMP }` } )
 	).toBeVisible();
 	await context.close();
+} );
+
+test( 'a taxonomy filter matches the category with the same slug on every site', async ( {
+	browser,
+} ) => {
+	test.skip( ! groupId, 'Needs the group of the first test.' );
+	const id = listPage( `Filtered ${ STAMP }`, {
+		tax_query: {
+			relation: 'AND',
+			queries: [
+				{
+					id: 'q1',
+					taxonomy: 'category',
+					terms: [ `Network news ${ STAMP }` ],
+					operator: 'IN',
+					include_children: false,
+				},
+			],
+		},
+	} );
+	const context = await browser.newContext( {
+		storageState: { cookies: [], origins: [] },
+		ignoreHTTPSErrors: true,
+	} );
+	const page = await context.newPage();
+	await page.goto( wp( `${ root }/`, 'post', 'url', String( id ) ) );
+	await expect(
+		page.locator( 'li.windrose-towlines-item', {
+			hasText: `Bonjour ${ STAMP }`,
+		} )
+	).toBeVisible();
+	await expect(
+		page.locator( 'li.windrose-towlines-item', {
+			hasText: `مرحبا ${ STAMP }`,
+		} )
+	).toHaveCount( 0 );
+	await context.close();
+} );
+
+test( "the group's RSS feed lists both posts", async ( { playwright } ) => {
+	test.skip( ! groupId, 'Needs the group of the first test.' );
+	const visitor = await playwright.request.newContext( {
+		ignoreHTTPSErrors: true,
+	} );
+	const response = await visitor.get(
+		`${ root }/feed/towlines/${ groupId }/`
+	);
+	expect( response.status() ).toBe( 200 );
+	expect( response.headers()[ 'content-type' ] ).toContain(
+		'application/rss+xml'
+	);
+	expect( response.headers()[ 'last-modified' ] ).toBeTruthy();
+	const xml = await response.text();
+	expect( xml ).toContain( '<rss version="2.0"' );
+	expect( xml ).toContain( `Bonjour ${ STAMP }` );
+	expect( xml ).toContain( `مرحبا ${ STAMP }` );
+	expect( xml ).toContain( '<dc:language>fr-FR</dc:language>' );
+	const missing = await visitor.get( `${ root }/feed/towlines/999999/` );
+	expect( missing.status() ).toBe( 404 );
+	await visitor.dispose();
 } );
 
 test( 'the editor offers the group in the Query Loop', async ( { page } ) => {

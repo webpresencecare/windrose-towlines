@@ -6,7 +6,8 @@
  * - label: shown in Network Admin and in the block's control;
  * - readers: the sites that may list (members, below);
  * - sources: the sites that are read (members, below, plus other groups' sources);
- * - post_types: the post types listed.
+ * - post_types: the post types listed;
+ * - feed: whether its reading sites offer an RSS feed of the newest posts (Feed).
  *
  * Members: { all: every site of the network, sites: site IDs, languages: Windrose Sabir language group IDs (when
  * Windrose Sabir is active), groups (sources only): other reading groups, whose sources are added (cycles refused) }.
@@ -29,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Reads, checks and saves the reading groups.
  *
  * @phpstan-type Members array{all: bool, sites: list<int>, languages: list<int>, groups: list<int>}
- * @phpstan-type Group array{id: int, label: string, readers: Members, sources: Members, post_types: list<string>}
+ * @phpstan-type Group array{id: int, label: string, readers: Members, sources: Members, post_types: list<string>, feed: bool}
  */
 final class Groups {
 
@@ -120,6 +121,7 @@ final class Groups {
 			'readers'    => self::clean_members( $group['readers'] ?? array(), false ),
 			'sources'    => self::clean_members( $group['sources'] ?? array(), true ),
 			'post_types' => array_values( array_unique( $types ) ),
+			'feed'       => ! empty( $group['feed'] ),
 		);
 	}
 
