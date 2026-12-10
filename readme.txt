@@ -4,7 +4,7 @@ Tags: multisite, network, query loop, multilingual, aggregation
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,11 @@ Turn on "RSS feed" in the group (Network Admin, Settings, Windrose Towlines). Ea
 Yes. I write the Windrose plugins and themes with Claude Code, Anthropic's AI coding assistant: I design each feature, test it on real sites and review every release, and every commit written with Claude says so. Independent reviews are welcome on GitHub.
 
 == Changelog ==
+
+= 0.2.1 =
+* Deactivating the plugin removes its scheduled index jobs, and its feed's address from the rewrite rules of every site (the index table and the settings stay until the plugin is deleted). Activated again, the plugin builds its index anew, so posts published, changed or deleted while it was off are listed right.
+* The release zip leaves out CONTRIBUTING.md and SECURITY.md.
+* Code: translations load through WordPress's own loading (the plugin's Domain Path, WordPress 6.8 and later); the plugin no longer calls load_plugin_textdomain(). Nothing changes on sites.
 
 = 0.2.0 =
 * New: an RSS feed per reading group on its reading sites (`/feed/towlines/<group ID>/`), switched on per group, with excerpts only and each item's language.

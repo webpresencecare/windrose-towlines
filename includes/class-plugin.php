@@ -27,7 +27,6 @@ final class Plugin {
 		if ( ! is_multisite() ) {
 			return;
 		}
-		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 		Groups::init();
 		Index::init();
 		Loop::init();
@@ -42,22 +41,43 @@ final class Plugin {
 	}
 
 	/**
-	 * Activation (for the network): creates the index table and fills it from the groups.
+	 * Activation (for the network): creates or updates the index table, then builds the index anew from the groups.
+	 * Activated again, posts published, changed or deleted while the plugin was off are taken in.
 	 *
 	 * @return void
 	 */
 	public static function activate(): void {
 		if ( is_multisite() ) {
-			Index::install();
+			Index::rebuild();
 		}
 	}
 
 	/**
-	 * Loads translations (on init: earlier triggers WordPress's "translation loading was triggered too early" notice).
+	 * Deactivation: the index's jobs leave WP-Cron (on the main site, where they run), and the feed's address leaves
+	 * the rewrite rules of every site (WordPress rebuilds them on the next request, without it). Deleting the stored
+	 * rules, not flushing them: the rule is still registered during deactivation, and a flush would write it back.
+	 * The table and the settings stay until the plugin is deleted.
 	 *
 	 * @return void
 	 */
-	public static function load_textdomain(): void {
-		load_plugin_textdomain( 'windrose-towlines', false, dirname( plugin_basename( WINDROSE_TOWLINES_FILE ) ) . '/languages' );
+	public static function deactivate(): void {
+		if ( ! is_multisite() ) {
+			return;
+		}
+		switch_to_blog( get_main_site_id() );
+		wp_clear_scheduled_hook( Index::FILL_EVENT );
+		wp_clear_scheduled_hook( Index::RESYNC_EVENT );
+		restore_current_blog();
+		$sites = get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		);
+		foreach ( $sites as $site ) {
+			switch_to_blog( (int) $site );
+			delete_option( 'rewrite_rules' );
+			restore_current_blog();
+		}
 	}
 }

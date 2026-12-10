@@ -3,7 +3,7 @@
  * Plugin Name:       Windrose Towlines - Network Content
  * Plugin URI:        https://www.webpresencecare.com/plugins
  * Description:       Network content for WordPress multisite networks: list posts of other sites in an Advanced Query Loop block, by reading groups set in Network Admin.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 7.2
  * Requires PHP:      8.4
  * Author:            Patricia BT
@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WINDROSE_TOWLINES_VERSION', '0.2.0' );
+define( 'WINDROSE_TOWLINES_VERSION', '0.2.1' );
 define( 'WINDROSE_TOWLINES_FILE', __FILE__ );
 define( 'WINDROSE_TOWLINES_DIR', __DIR__ );
 
@@ -49,4 +49,5 @@ spl_autoload_register(
 require_once __DIR__ . '/common/bootstrap.php';
 
 register_activation_hook( __FILE__, array( Plugin::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( Plugin::class, 'deactivate' ) );
 add_action( 'plugins_loaded', array( Plugin::class, 'boot' ) );
