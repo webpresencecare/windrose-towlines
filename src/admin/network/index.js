@@ -432,6 +432,71 @@ function GroupModal( { group, state, known, onKnow, onSave, onClose } ) {
 }
 
 /**
+ * Asks before a reading group is deleted: nothing changes until "Delete" is chosen.
+ *
+ * @param {Object}        props
+ * @param {Object}        props.group    Group.
+ * @param {() => Promise} props.onDelete Deletes the group.
+ * @param {() => void}    props.onClose  Closes.
+ * @return {Element} Dialog content.
+ */
+function DeleteModal( { group, onDelete, onClose } ) {
+	const [ error, setError ] = useState( '' );
+	const [ busy, setBusy ] = useState( false );
+	const remove = () => {
+		setBusy( true );
+		setError( '' );
+		onDelete()
+			.then( onClose )
+			.catch( ( failure ) => {
+				const text =
+					failure?.message ||
+					__(
+						'The group could not be deleted.',
+						'windrose-towlines'
+					);
+				setBusy( false );
+				setError( text );
+				speak( text, 'assertive' );
+			} );
+	};
+	return (
+		<div className="windrose-towlines-form">
+			{ error && (
+				<Notice status="error" isDismissible={ false }>
+					{ error }
+				</Notice>
+			) }
+			<p>
+				{ sprintf(
+					/* translators: %s: group name. */
+					__(
+						'Delete the reading group “%s”? Its reading sites no longer list the posts of its shared sites through this group, its RSS feed stops, and groups that read it lose its shared sites. The posts stay on their sites.',
+						'windrose-towlines'
+					),
+					group.label
+				) }
+			</p>
+			<div className="windrose-towlines-form__actions">
+				<Button variant="tertiary" onClick={ onClose }>
+					{ __( 'Cancel', 'windrose-towlines' ) }
+				</Button>
+				<Button
+					variant="primary"
+					isDestructive
+					isBusy={ busy }
+					disabled={ busy }
+					accessibleWhenDisabled
+					onClick={ remove }
+				>
+					{ __( 'Delete', 'windrose-towlines' ) }
+				</Button>
+			</div>
+		</div>
+	);
+}
+
+/**
  * The screen.
  *
  * @return {Element} Screen.
@@ -552,15 +617,25 @@ function NetworkScreen() {
 			id: 'delete',
 			label: __( 'Delete', 'windrose-towlines' ),
 			isDestructive: true,
-			callback: ( [ item ] ) =>
-				saveGroups(
-					state.groups.filter( ( group ) => group.id !== item.id ),
-					sprintf(
-						/* translators: %s: group name. */
-						__( '%s deleted.', 'windrose-towlines' ),
-						item.label
-					)
-				).catch( ( failure ) => tell( 'error', failure.message ) ),
+			modalHeader: __( 'Delete reading group', 'windrose-towlines' ),
+			RenderModal: ( { items: [ item ], closeModal } ) => (
+				<DeleteModal
+					group={ item }
+					onClose={ closeModal }
+					onDelete={ () =>
+						saveGroups(
+							state.groups.filter(
+								( group ) => group.id !== item.id
+							),
+							sprintf(
+								/* translators: %s: group name. */
+								__( '%s deleted.', 'windrose-towlines' ),
+								item.label
+							)
+						)
+					}
+				/>
+			),
 		},
 	];
 	const { data, paginationInfo } = filterSortAndPaginate(

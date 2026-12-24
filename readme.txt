@@ -4,7 +4,7 @@ Tags: multisite, network, query loop, multilingual, aggregation
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,8 @@ On the site:
 * Each item says its language when it differs from the page (with the right direction for Arabic, Hebrew and other right-to-left languages), and its links carry hreflang.
 * Taxonomy filters of the Query Loop or of Advanced Query Loop apply on every site, by term slug: choose this site's "News" category to list the posts of every site's category with the slug `news`.
 * Only published posts without a password, from public sites. Drafts, private and password-protected posts are never listed.
+* A shared site is read while its "Search engine visibility" setting (Settings, Reading) does not discourage search engines, and it is not archived, spam or deleted. A site that discourages search engines is left out of lists and feeds; a site that another plugin hides from visitors is still listed while that setting allows search engines.
+* Items are rendered by the reading site: what a plugin active only on the shared site adds or restricts (shortcodes, blocks, access rules) does not apply to the list.
 * An RSS feed per reading group (when its "RSS feed" setting is on): each reading site offers the newest posts at its address followed by `/feed/towlines/<group ID>/`, excerpts only, each item with its language.
 * Fast on large networks: a small network index (site, post ID, type, dates and term slugs, never content) chooses each page with two indexed queries, and lists and feeds are cached until a shared site changes a post.
 
@@ -53,7 +55,11 @@ The block editor reads each post of a Query Loop by its ID from the current site
 
 = Which Advanced Query Loop settings work across sites? =
 
-Post types (several), order by date or modified date, items per page, offset, and taxonomy filters (the Query Loop's own and Advanced Query Loop's: IN, NOT IN, AND, EXISTS, NOT EXISTS, with children). Taxonomy filters match other sites' terms by slug: this site needs a term with the same slug to choose it (its name may differ, for example "News" here and "Actualités" on the French site, both with the slug `news`). Settings that point to posts of the current site (exclude the current post, include or exclude posts, post parent) and meta queries do not apply to other sites.
+Post types (several), order by date or modified date, items per page, offset, and taxonomy filters (the Query Loop's own and Advanced Query Loop's: IN, NOT IN, AND, EXISTS, NOT EXISTS, with children). Taxonomy filters match other sites' terms by slug: this site needs a term with the same slug to choose it (its name may differ, for example "News" here and "Actualités" on the French site, both with the slug `news`). Settings that point to posts of the current site (exclude the current post, include or exclude posts, post parent) and meta queries do not apply to other sites. Advanced Query Loop's dynamic placeholders (`{aql:...}`, since its version 6.0) are not resolved in a network list. Tested with Advanced Query Loop 6.0.0.
+
+= Which sites can be read? =
+
+The shared sites of a reading group that are public in WordPress's own sense: "Search engine visibility" (Settings, Reading) does not discourage search engines, and the site is not archived, spam or deleted. A site that discourages search engines is left out of every list and feed, even with published posts. A site that another plugin hides from visitors (a login wall, a maintenance page) is still listed while that setting allows search engines, so choose the shared sites with this in mind. Each item is rendered with the plugins and the theme of the site that shows the list: what a plugin active only on the shared site adds or restricts does not apply.
 
 = Where is a group's RSS feed? =
 
@@ -64,6 +70,11 @@ Turn on "RSS feed" in the group (Network Admin, Settings, Windrose Towlines). Ea
 Yes. I write the Windrose plugins and themes with Claude Code, Anthropic's AI coding assistant: I design each feature, test it on real sites and review every release, and every commit written with Claude says so. Independent reviews are welcome on GitHub.
 
 == Changelog ==
+
+= 0.2.2 =
+* Deleting a reading group now asks for confirmation first.
+* Tested with Advanced Query Loop 6.0.0. Its new dynamic placeholders ({aql:...}) are not resolved in a network list.
+* Documentation: which sites are read. A shared site is read while its "Search engine visibility" setting does not discourage search engines; a site that another plugin hides from visitors is still listed while that setting allows them; items are rendered by the reading site (see the FAQ).
 
 = 0.2.1 =
 * Deactivating the plugin removes its scheduled index jobs, and its feed's address from the rewrite rules of every site (the index table and the settings stay until the plugin is deleted). Activated again, the plugin builds its index anew, so posts published, changed or deleted while it was off are listed right.

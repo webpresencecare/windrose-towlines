@@ -6,6 +6,7 @@
  */
 
 use Windrose\Towlines\Groups;
+use Windrose\Towlines\Index;
 
 /**
  * @covers \Windrose\Towlines\Groups
@@ -132,10 +133,102 @@ class GroupsTest extends Towlines_TestCase {
 	}
 
 	public function test_language_groups_are_kept_while_sabir_is_off(): void {
+		if ( class_exists( '\Windrose\Sabir\Groups', false ) ) {
+			$this->markTestSkipped( 'The stand-in for Windrose Sabir is loaded (the test below ran first): it cannot be unloaded.' );
+		}
 		$this->assertFalse( Groups::sabir(), 'Windrose Sabir is not loaded in these tests.' );
 		$saved = Groups::save( array( $this->group( 'Languages', array( 'sites' => array( 1 ) ), array( 'languages' => array( 4 ) ) ) ) );
 		$this->assertIsArray( $saved, 'Saved without Sabir, the language group is kept for when it comes back.' );
 		$this->assertSame( array( 4 ), $saved[0]['sources']['languages'] );
 		$this->assertSame( array(), Groups::sources( $saved[0]['id'] ), 'Ignored while Sabir is off.' );
+	}
+
+	/**
+	 * Runs after the test above: from here on the stand-in for Windrose Sabir's Groups class is loaded, with no
+	 * language group left at the end.
+	 */
+	public function test_language_groups_of_sabir_give_their_sites(): void {
+		require_once __DIR__ . '/includes/class-sabir-groups-double.php';
+		$fr        = $this->site( 'fr' );
+		$be        = $this->site( 'be' );
+		$de        = $this->site( 'de' );
+		$gone      = $this->site( 'gone' );
+		$hub       = $this->site( 'hub' );
+		$post      = $this->post( $fr );
+		$elsewhere = $this->post( $de );
+		wp_delete_site( $gone );
+		\Windrose\Sabir\Groups::$groups = array(
+			4 => array(
+				'label' => 'French',
+				'sites' => array( $fr, $be, $gone, 999999 ),
+			),
+			7 => array(
+				'label' => 'Editors',
+				'sites' => array( $hub ),
+			),
+		);
+		try {
+			$this->assertTrue( Groups::sabir() );
+			$this->assertSame(
+				array(
+					4 => 'French',
+					7 => 'Editors',
+				),
+				Groups::language_groups()
+			);
+
+			$saved = $this->save(
+				array(
+					$this->group(
+						'Francophone',
+						array( 'languages' => array( 7 ) ),
+						array(
+							'languages' => array( 4, 9 ),
+							'sites'     => array( $de, $fr ),
+						)
+					),
+				)
+			);
+			$id    = $saved[0]['id'];
+			$this->assertSame( array( 4 ), $saved[0]['sources']['languages'], 'A language group Sabir no longer has is dropped when saving.' );
+			$this->assertSame( array( $fr, $be, $de ), Groups::sources( $id ), 'Chosen sites and the language group\'s sites, once each; deleted and unknown sites left out.' );
+			$this->assertSame( array( $hub ), Groups::readers( $id ), 'Reading sites can come from a language group too.' );
+			$this->assertContains( array( 4, false ), \Windrose\Sabir\Groups::$asked, 'Asked without the public check: shared sites are checked when a list is read.' );
+			$this->assertSame( array( $id ), array_column( Groups::readable_by( $hub ), 'id' ) );
+			$this->assertSame( array( $id ), Groups::reading( $be ) );
+			$this->assertSame( array( $fr, $be, $de ), array_keys( Groups::shared() ) );
+			$this->assertContains( "$fr:$post", $this->rows(), 'The posts of a language group\'s site are indexed.' );
+			$this->assertContains( "$de:$elsewhere", $this->rows() );
+
+			// A site leaves the language group in Sabir, another joins: the reading group follows at the next resync.
+			$nl   = $this->site( 'nl' );
+			$late = $this->post( $nl );
+			\Windrose\Sabir\Groups::$groups[4]['sites'] = array( $be, $nl );
+			Groups::forget();
+			Index::resync();
+			Index::fill_queued( 0 );
+			$this->assertSame( array( $fr, $be, $de, $nl ), Groups::sources( $id ), 'The French site stays: it is also chosen by itself.' );
+			$this->assertContains( "$nl:$late", $this->rows() );
+
+			// Every site wins over language groups.
+			$saved[0]['sources']['all'] = true;
+			$saved                      = $this->save( $saved );
+			$this->assertContains( $hub, Groups::sources( $id ) );
+			$this->assertSame( array( 4 ), $saved[0]['sources']['languages'], 'Kept for when "every site" is switched off.' );
+		} finally {
+			\Windrose\Sabir\Groups::$groups = array();
+			\Windrose\Sabir\Groups::$asked  = array();
+			Groups::forget();
+		}
+	}
+
+	public function test_a_change_of_language_group_membership_schedules_a_resync(): void {
+		$site = $this->site( 'member' );
+		wp_clear_scheduled_hook( Index::RESYNC_EVENT );
+		add_site_meta( $site, 'some_other_meta', '1' );
+		$this->assertFalse( wp_next_scheduled( Index::RESYNC_EVENT ) );
+		add_site_meta( $site, 'windrose_sabir_group', '4' );
+		$this->assertNotFalse( wp_next_scheduled( Index::RESYNC_EVENT ), 'Windrose Sabir keeps a site\'s language group in this site meta.' );
+		wp_clear_scheduled_hook( Index::RESYNC_EVENT );
 	}
 }

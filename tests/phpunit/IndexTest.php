@@ -78,7 +78,7 @@ class IndexTest extends Towlines_TestCase {
 		$other               = $this->site( 'zone-b' );
 		$saved               = $this->save(
 			array(
-				Groups::get( $news ),
+				$this->saved_group( $news ),
 				$this->group( 'Zone B', array( 'sites' => array( 1 ) ), array( 'sites' => array( $other ) ) ),
 			)
 		);
@@ -99,7 +99,7 @@ class IndexTest extends Towlines_TestCase {
 		);
 		$this->assertNotContains( "$site:$page", $this->rows() );
 
-		$group               = Groups::get( $news );
+		$group               = $this->saved_group( $news );
 		$group['post_types'] = array( 'page', 'post' );
 		$this->save( array( $group ) );
 		$this->assertContains( "$site:$page", $this->rows(), 'A new post type is filled.' );
@@ -123,7 +123,7 @@ class IndexTest extends Towlines_TestCase {
 	public function test_rebuild_matches_the_posts_and_pages_are_ordered(): void {
 		list( $site, $news )         = $this->shared_site();
 		$second                      = $this->site( 'second' );
-		$group                       = Groups::get( $news );
+		$group                       = $this->saved_group( $news );
 		$group['sources']['sites'][] = $second;
 		$this->save( array( $group ) );
 		$old = $this->post( $site, array( 'post_date' => '2020-01-01 10:00:00' ) );

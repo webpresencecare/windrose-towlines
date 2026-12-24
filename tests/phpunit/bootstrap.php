@@ -5,7 +5,8 @@
  *
  * Environment:
  * - WP_TESTS_DIR: the test library (tests/phpunit of wordpress-develop), for example as bin/install-wp-tests.sh
- *   installs it. Default: /var/www/html/tools/wp-tests/tests/phpunit.
+ *   installs it. Default: /tmp/wp-tests/develop/tests/phpunit
+ *   (where `bash bin/install-wp-tests.sh /tmp/wp-tests` installs it).
  * - WP_TESTS_CONFIG_FILE_PATH: its wp-tests-config.php (optional; default next to the test library).
  *
  * The tests use their own WordPress copy and test database, never a site's data. On GitHub (ci.yml),
@@ -14,13 +15,13 @@
  * @package Windrose\Towlines
  */
 
-$windrose_towlines_tests_dir = getenv( 'WP_TESTS_DIR' ) ? getenv( 'WP_TESTS_DIR' ) : '/var/www/html/tools/wp-tests/tests/phpunit';
+$windrose_towlines_tests_dir = getenv( 'WP_TESTS_DIR' ) ? getenv( 'WP_TESTS_DIR' ) : '/tmp/wp-tests/develop/tests/phpunit';
 
 if ( getenv( 'WP_TESTS_CONFIG_FILE_PATH' ) ) {
 	define( 'WP_TESTS_CONFIG_FILE_PATH', getenv( 'WP_TESTS_CONFIG_FILE_PATH' ) );
 }
-foreach ( array( dirname( __DIR__, 2 ) . '/vendor/yoast/phpunit-polyfills', '/var/www/html/tools/vendor/yoast/phpunit-polyfills' ) as $windrose_towlines_polyfills ) {
-	if ( is_dir( $windrose_towlines_polyfills ) ) {
+foreach ( array( dirname( __DIR__, 2 ) . '/vendor/yoast/phpunit-polyfills', (string) getenv( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH' ) ) as $windrose_towlines_polyfills ) {
+	if ( '' !== $windrose_towlines_polyfills && is_dir( $windrose_towlines_polyfills ) ) {
 		define( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH', $windrose_towlines_polyfills );
 		break;
 	}

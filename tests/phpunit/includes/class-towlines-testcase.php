@@ -120,6 +120,18 @@ abstract class Towlines_TestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A saved group, as stored.
+	 *
+	 * @param int $id Group ID.
+	 * @return array<string, mixed>
+	 */
+	protected function saved_group( int $id ): array {
+		$found = array_values( array_filter( Groups::all(), static fn( array $group ): bool => $group['id'] === $id ) );
+		$this->assertCount( 1, $found, 'The group exists.' );
+		return $found[0];
+	}
+
+	/**
 	 * Index rows as "site:post" strings.
 	 *
 	 * @return list<string>
@@ -128,6 +140,18 @@ abstract class Towlines_TestCase extends WP_UnitTestCase {
 		global $wpdb;
 		$rows = $wpdb->get_results( 'SELECT site_id, post_id FROM ' . Index::table() . ' ORDER BY site_id, post_id', ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Tests.
 		return array_map( static fn( array $row ): string => $row['site_id'] . ':' . $row['post_id'], (array) $rows );
+	}
+
+	/**
+	 * The post type of a post's row (null when it has no row).
+	 *
+	 * @param int $site Site ID.
+	 * @param int $post Post ID.
+	 * @return string|null
+	 */
+	protected function type_of( int $site, int $post ): ?string {
+		global $wpdb;
+		return $wpdb->get_var( $wpdb->prepare( 'SELECT post_type FROM ' . Index::table() . ' WHERE site_id = %d AND post_id = %d', $site, $post ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Tests.
 	}
 
 	/**

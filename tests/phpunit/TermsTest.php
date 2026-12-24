@@ -454,6 +454,22 @@ class TermsTest extends Towlines_TestCase {
 		);
 	}
 
+	public function test_a_placeholder_of_advanced_query_loop_is_a_term_this_site_does_not_have(): void {
+		$clause = static fn( string $operator ): array => array(
+			'tax_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- A block attribute, read by the index.
+				'queries' => array(
+					array(
+						'taxonomy' => 'category',
+						'terms'    => array( '{aql:current_term_id}' ),
+						'operator' => $operator,
+					),
+				),
+			),
+		);
+		$this->assertSame( '(0 = 1)', Index::terms_sql( Loop::term_filter( $clause( 'IN' ) ) ), 'Not resolved: nothing matches.' );
+		$this->assertSame( '', Index::terms_sql( Loop::term_filter( $clause( 'NOT IN' ) ) ), 'Not resolved: no condition.' );
+	}
+
 	public function test_the_total_and_pagination_count_the_filtered_list(): void {
 		$n         = $this->network();
 		$settings  = array(

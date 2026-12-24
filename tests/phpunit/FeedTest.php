@@ -147,7 +147,7 @@ class FeedTest extends Towlines_TestCase {
 	public function test_only_reading_sites_of_groups_with_the_feed_on_offer_it(): void {
 		$n = $this->network( false );
 		$this->assertNull( Feed::group( $n['group'] ), 'Feed setting off.' );
-		$saved         = Groups::get( $n['group'] );
+		$saved         = $this->saved_group( $n['group'] );
 		$saved['feed'] = true;
 		$this->save( array( $saved ) );
 		$this->assertNotNull( Feed::group( $n['group'] ) );

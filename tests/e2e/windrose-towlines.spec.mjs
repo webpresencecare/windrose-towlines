@@ -351,6 +351,30 @@ test( 'the editor offers the group in the Query Loop', async ( { page } ) => {
 	).toBeChecked();
 } );
 
+test( 'deleting a reading group asks first', async ( { page } ) => {
+	// Last: the group of the tests above goes (afterAll puts the stored groups back).
+	await page.goto( SCREEN );
+	const row = page.getByRole( 'row', {
+		name: new RegExp( `Languages ${ STAMP }` ),
+	} );
+	await row.getByRole( 'button', { name: 'Actions' } ).click();
+	await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
+	const confirm = page.getByRole( 'dialog', {
+		name: 'Delete reading group',
+	} );
+	await expect( confirm ).toContainText( `Languages ${ STAMP }` );
+	await expectNoAxeViolations( page, '[role="dialog"]' );
+	await confirm.getByRole( 'button', { name: 'Cancel' } ).click();
+	await expect( confirm ).toBeHidden();
+	await expect( row ).toBeVisible();
+
+	await row.getByRole( 'button', { name: 'Actions' } ).click();
+	await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
+	await confirm.getByRole( 'button', { name: 'Delete' } ).click();
+	await expect( confirm ).toBeHidden();
+	await expect( row ).toHaveCount( 0 );
+} );
+
 async function expectNoAxeViolations( page, selector ) {
 	const axe = await new AxeBuilder( { page } )
 		.include( selector )

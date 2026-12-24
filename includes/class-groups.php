@@ -87,21 +87,6 @@ final class Groups {
 	}
 
 	/**
-	 * One group.
-	 *
-	 * @param int $id Group ID.
-	 * @return Group|null
-	 */
-	public static function get( int $id ): ?array {
-		foreach ( self::all() as $group ) {
-			if ( $group['id'] === $id ) {
-				return $group;
-			}
-		}
-		return null;
-	}
-
-	/**
 	 * Cleans one group as stored or sent (no checks across groups: see check()).
 	 *
 	 * @param array<mixed> $group Raw group.
