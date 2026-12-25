@@ -4,7 +4,7 @@ Tags: multisite, network, query loop, multilingual, aggregation
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.2.2
+Stable tag: 0.2.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,10 @@ Turn on "RSS feed" in the group (Network Admin, Settings, Windrose Towlines). Ea
 Yes. I write the Windrose plugins and themes with Claude Code, Anthropic's AI coding assistant: I design each feature, test it on real sites and review every release, and every commit written with Claude says so. Independent reviews are welcome on GitHub.
 
 == Changelog ==
+
+= 0.2.3 =
+* A release that needs a newer WordPress or PHP than the site has is not installed: WordPress refuses it where it checks, and the plugin's updater refuses the download in every other case. Each release now says its minimum versions, and the bundled update library passes them to WordPress with the update offer and the "View details" window. No automatic update is started for such a release.
+* Built with the newest WordPress packages. The table of reading groups follows the newest DataViews.
 
 = 0.2.2 =
 * Deleting a reading group now asks for confirmation first.

@@ -57,7 +57,7 @@ Windrose Towlines keeps no personal data and sets no cookies. It reads only publ
 ## Releasing
 
 1. Set the version in the plugin header and the `WINDROSE_TOWLINES_VERSION` constant (and in `stubs/constants.php`, `package.json`, `readme.txt`); `npm run build`; run the checks; commit.
-2. Wait for the green CI run of that commit, then tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` builds `windrose-towlines.zip` with `bin/build-zip.sh` and publishes the release.
+2. Wait for the green CI run of that commit, then tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` builds `windrose-towlines.zip` with `bin/build-zip.sh` and publishes the release. Its notes start with the `Requires at least` and `Requires PHP` headers of `windrose-towlines.php`, which the updater reads (the workflow fails when one is missing or is not a version of two or three numbers). The release is a draft first: the workflow reads its notes back and publishes it only when the two lines are there, each on its own; otherwise it stays a draft, which no site sees.
 
 ## Development
 
@@ -82,13 +82,13 @@ vendor/bin/phpunit                              # multisite
 vendor/bin/phpunit -c phpunit-single.xml.dist   # single site
 ```
 
-PHPUnit runs on its own test database, never on a site's data; Advanced Query Loop is not needed there (the tests write the block markup it saves). The Playwright tests (`tests/e2e/`) run on a WordPress multisite with WP-CLI, Advanced Query Loop and this plugin active for the network, a French site `/fr/` and an Arabic site `/ar/`, with your own `playwright.config` (`baseURL` the main site, logged in as a super admin); they put the groups back and delete what they made.
+PHPUnit runs on its own test database, never on a site's data; Advanced Query Loop is not needed there (the tests write the block markup it saves). The Playwright tests (`tests/e2e/`) run on a WordPress multisite with WP-CLI, Advanced Query Loop and this plugin active for the network, a French site `/fr/` and an Arabic site `/ar/`, with your own `playwright.config` (`baseURL` the main site, logged in as a super admin, for example with a password read from `WINDROSE_PASS`). The spec reads `WINDROSE_E2E_WP_PATH`, the WordPress folder for WP-CLI: without it WP-CLI finds WordPress from the folder the tests run in. The tests put the groups back and delete what they made.
 
 On GitHub (`.github/workflows/ci.yml`, every push to `main` and every pull request): php -l on PHP 8.4 and 8.5, PHPCS, PHPStan (PHP 8.4), JavaScript and style lint with a fresh build equal to the committed `build/`, PHPUnit multisite and single site on PHP 8.4 and 8.5, each against the newest WordPress release and the nightly. Playwright stays local (it needs a running network).
 
 ## Status
 
-Updates come from this repository's GitHub releases: each download is checked against the sha256 digest GitHub publishes before it is installed. A wordpress.org version may come later, after independent reviews.
+Updates come from this repository's GitHub releases: each download is checked against the sha256 digest GitHub publishes before it is installed. A release that needs a newer WordPress or PHP than the site has is not installed: WordPress refuses it where it checks, and the plugin's updater refuses the download in every other case. A wordpress.org version may come later, after independent reviews.
 
 ## Security
 

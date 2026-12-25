@@ -1,7 +1,8 @@
 /**
  * Windrose Towlines on a WordPress multisite with Advanced Query Loop: Playwright's baseURL is the main site, logged in
- * as a super admin, and WP-CLI reaches it (WordPress in /var/www/html/web). Both plugins must be active for the
- * network; the network needs a French site /fr/ and an Arabic site /ar/.
+ * as a super admin, and WP-CLI reaches it (WINDROSE_E2E_WP_PATH: the WordPress folder; without it WP-CLI finds
+ * WordPress from the folder the tests run in). Both plugins must be active for the network; the network needs a French
+ * site /fr/ and an Arabic site /ar/.
  *
  * The network screen: a reading group added (main site reads /fr/ and /ar/) with its RSS feed on, shown in the list,
  * accessibility (axe, WCAG 2.2 AA). A page on the main site with an Advanced Query Loop reading that group: a visitor
@@ -30,12 +31,14 @@ const TERM_SLUG = `towlines-${ STAMP }`;
 let pageId = 0;
 let groupId = 0;
 
+const WP_ARGS = process.env.WINDROSE_E2E_WP_PATH
+	? [ `--path=${ process.env.WINDROSE_E2E_WP_PATH }` ]
+	: [];
 const wp = ( url, ...args ) =>
-	execFileSync(
-		'wp',
-		[ ...args, '--path=/var/www/html/web', `--url=${ url }` ],
-		{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] }
-	).trim();
+	execFileSync( 'wp', [ ...args, ...WP_ARGS, `--url=${ url }` ], {
+		encoding: 'utf8',
+		stdio: [ 'ignore', 'pipe', 'pipe' ],
+	} ).trim();
 const tryWp = ( url, ...args ) => {
 	try {
 		return wp( url, ...args );

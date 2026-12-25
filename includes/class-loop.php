@@ -575,9 +575,10 @@ final class Loop {
 		}
 		$selection          = self::select( $marked['query'], (int) ( $marked['page'] ?? 1 ) );
 		$per_page           = max( 1, (int) $query->get( 'posts_per_page' ) );
-		$query->found_posts = $selection['total'];
+		$total              = max( 0, $selection['total'] );
+		$query->found_posts = $total;
 		// Kept: WP_Query counts rows itself (set_found_posts) only when it queried the posts table.
-		$query->max_num_pages = (int) ceil( $selection['total'] / $per_page );
+		$query->max_num_pages = max( 0, (int) ceil( $total / $per_page ) );
 		$placeholder          = new \WP_Post(
 			(object) array(
 				'ID'          => 0,

@@ -5,9 +5,9 @@
  * @package Windrose\Towlines
  */
 
-define( 'WINDROSE_TOWLINES_VERSION', '0.2.2' );
+define( 'WINDROSE_TOWLINES_VERSION', '0.2.3' );
 define( 'WINDROSE_TOWLINES_FILE', __DIR__ . '/../windrose-towlines.php' );
 define( 'WINDROSE_TOWLINES_DIR', dirname( __DIR__ ) );
-define( 'WINDROSE_COMMON_VERSION', '1.4.0' );
+define( 'WINDROSE_COMMON_VERSION', '1.5.1' );
 define( 'WINDROSE_COMMON_DIR', dirname( __DIR__ ) . '/common' );
 define( 'WPINC', 'wp-includes' );
