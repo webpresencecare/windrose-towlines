@@ -63,6 +63,7 @@ const DEFAULT_VIEW = {
  */
 function summary( members, count ) {
 	if ( members.all ) {
+		/* translators: Shown when a reading group includes all sites of the network. */
 		return __( 'Every site', 'windrose-towlines' );
 	}
 	const parts = [];
@@ -125,7 +126,8 @@ function summary( members, count ) {
 }
 
 /**
- * Picks sites by address or name, searching the network.
+ * Picks sites by address, searching the network (WordPress searches the sites' domain and path); each suggestion
+ * shows the site's address and, in brackets, its name.
  *
  * @param {Object}                    props          Props.
  * @param {string}                    props.label    Label.
@@ -730,7 +732,7 @@ function NetworkScreen() {
 					</p>
 					<p className="description">
 						{ __(
-							'The index holds the address of each published post (site, ID, type, dates), never its content. It follows every change on its own; rebuild it after changes made outside WordPress (for example a database import).',
+							'For each published post the index holds its site, ID, type, dates and the slugs of its terms, never its content. It follows every change on its own; rebuild it after changes made outside WordPress (for example a database import).',
 							'windrose-towlines'
 						) }
 					</p>

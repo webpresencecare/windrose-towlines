@@ -1,12 +1,12 @@
 {
   "name": "windrose-towlines",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Windrose Towlines: the network screen and the block editor control.",
   "license": "GPL-2.0-or-later",
   "scripts": {
     "build": "npm run build:admin",
-    "postbuild": "node bin/guard-build.mjs",
+    "postbuild": "node bin/guard-build.mjs && node bin/third-party-notices.js",
     "build:admin": "wp-scripts build network=./network/index.js editor=./editor/index.js --webpack-src-dir=src/admin --output-path=build/admin",
     "start": "wp-scripts start network=./network/index.js editor=./editor/index.js --webpack-src-dir=src/admin --output-path=build/admin",
     "lint:js": "wp-scripts lint-js src",

@@ -1,6 +1,6 @@
 <?php
 /**
- * Updates from GitHub: Windrose Common (bundled) recognises this plugin, and never updates a git working copy.
+ * Updates from GitHub: Windrose Common (bundled) recognizes this plugin, and never updates a git working copy.
  *
  * @package Windrose\Towlines
  */

@@ -25,6 +25,8 @@ test.describe.configure( { mode: 'serial' } );
 
 let root = '';
 let saved = null;
+// True once the stored groups were read: only then may the clean-up put them back (or delete the option).
+let ready = false;
 const made = []; // [ site path, post ID ]
 const terms = []; // [ site path, term ID ]
 const TERM_SLUG = `towlines-${ STAMP }`;
@@ -133,6 +135,7 @@ test.beforeAll( () => {
 		GROUPS,
 		'--format=json'
 	);
+	ready = true;
 	category( '/', `Network news ${ STAMP }` );
 	post(
 		'/fr/',
@@ -143,6 +146,9 @@ test.beforeAll( () => {
 } );
 
 test.afterAll( () => {
+	if ( ! ready ) {
+		return;
+	}
 	for ( const [ path, id ] of made ) {
 		tryWp(
 			`${ root }${ path }`,

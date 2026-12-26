@@ -22,7 +22,7 @@ Examples: a global site listing the news of a hundred language sites; a headquar
 
 ## How it stays fast
 
-A small **network index** (`{base_prefix}windrose_towlines_index`) holds one row per published post of a shared post type on a shared site: site, post ID, post type, dates and term slugs, never content. A page of a list is chosen with two indexed queries, whatever the number of sites or posts; then each site present on the page is read once (one switch, its caches primed) to render its items. For visitors who are not logged in, the rendered list is cached on the reading site (feeds for everyone) and rebuilt when a site of its groups publishes, updates or removes a post or changes its terms. A taxonomy filter reads the term slugs of the rows the indexed post types and sites already chose (no extra query). The only measurements are from version 0.1.0, before the index kept term slugs and so without any taxonomy filter: on a test network of 100 sites and 10,000 posts, choosing a page took 1 to 5 ms, page 1 or page 30, and a whole page of 10 items from 10 sites about 30 ms without any object cache. They were not taken again since.
+A small **network index** (`{base_prefix}windrose_towlines_index`) holds one row per published post of a shared post type on a shared site: site, post ID, post type, dates and term slugs, never content. A page of a list is chosen with two indexed queries, whatever the number of sites or posts; then each site present on the page is read once (one switch, its caches primed) to render its items. For visitors who are not logged in, the rendered list is cached on the reading site (feeds for everyone) and rebuilt when a site of its groups publishes, updates or removes a post or changes its terms. A taxonomy filter reads the term slugs of the rows the indexed post types and sites already chose (no extra query). Measured with version 0.1.0 (before the index kept term slugs, so without a taxonomy filter) on a test network of 100 sites and 10,000 posts: choosing a page took 1 to 5 ms, page 1 or page 30, and a whole page of 10 items from 10 sites about 30 ms without any object cache.
 
 The index follows every post change (publish, update, unpublish, trash, delete, password, post type), every change of a post's terms, a term's slug edit or deletion, and every group change on its own; sites added to a group are filled in the background (WP-Cron, 20 sites per run). After changes made outside WordPress (a database import, for example), **Rebuild the index** on the network screen or `wp windrose-towlines rebuild`; `wp windrose-towlines check` compares the index with the posts.
 
@@ -48,7 +48,7 @@ Uninstall: the index table, its options, the post type records and the cached li
 
 ## Privacy
 
-Windrose Towlines keeps no personal data and sets no cookies. It reads only published, public posts of the same network, on the server.
+Windrose Towlines keeps no personal data and sets no cookies. It reads only published, public posts of the same network, on the server; its index holds, for each of them, the site, the post ID, the post type, the dates and the slugs of its terms, never its content or its author.
 
 ## Outside services
 
@@ -61,7 +61,7 @@ Windrose Towlines keeps no personal data and sets no cookies. It reads only publ
 
 ## Development
 
-JavaScript in `src/admin` (built into `build/admin`, committed): `network` (the network screen, React with WordPress components and DataViews, bundled: WordPress does not provide it) and `editor` (the Network content control, a fill of Advanced Query Loop's `AQLControls` slot). After every build, `bin/guard-build.mjs` adds the direct access guard to the generated PHP files.
+JavaScript in `src/admin` (built into `build/admin`, committed): `network` (the network screen, React with WordPress components and DataViews, bundled: WordPress does not provide it) and `editor` (the Network content control, a fill of Advanced Query Loop's `AQLControls` slot). After every build, `bin/guard-build.mjs` adds the direct access guard to the generated PHP files, and `bin/third-party-notices.js` writes `build/third-party-notices.txt`: the npm packages whose code webpack put into the built files (`webpack.config.js` adds that list to wp-scripts' own configuration), each with its version, license and license text.
 
 ```
 npm install
@@ -82,13 +82,21 @@ vendor/bin/phpunit                              # multisite
 vendor/bin/phpunit -c phpunit-single.xml.dist   # single site
 ```
 
-PHPUnit runs on its own test database, never on a site's data; Advanced Query Loop is not needed there (the tests write the block markup it saves). The Playwright tests (`tests/e2e/`) run on a WordPress multisite with WP-CLI, Advanced Query Loop and this plugin active for the network, a French site `/fr/` and an Arabic site `/ar/`, with your own `playwright.config` (`baseURL` the main site, logged in as a super admin, for example with a password read from `WINDROSE_PASS`). The spec reads `WINDROSE_E2E_WP_PATH`, the WordPress folder for WP-CLI: without it WP-CLI finds WordPress from the folder the tests run in. The tests put the groups back and delete what they made.
+PHPUnit runs on its own test database, never on a site's data; Advanced Query Loop is not needed there (the tests write the block markup it saves).
+
+**Browser tests.** The Playwright tests in `tests/e2e/` are not run on GitHub, and this repository has no Playwright configuration. To run them you need `@playwright/test` (`npm install` brings it, with `@wordpress/scripts`) and `@axe-core/playwright`, which you install yourself; a Playwright configuration of your own (`testDir` this folder, `baseURL` the main site's address, and the stored login of a network administrator); and WP-CLI (`wp`) on the same machine, working on that network. The tests read one environment variable, `WINDROSE_E2E_WP_PATH` (the WordPress folder; without it WP-CLI finds WordPress from the folder the tests run in). They expect a test network, never a live one: a subdirectory network with pretty permalinks whose main site is in English, with a site `/fr/` whose language is French (`fr_FR`) and a site `/ar/` whose language is Arabic (`ar`), both open to search engines, and with Windrose Towlines and Advanced Query Loop active for the network (without them every test is skipped). They create and delete their own posts, pages and categories on the three sites and one reading group, put the reading groups back as they were, and rebuild the index at the end.
+
+**Translations.** `languages/windrose-towlines.pot` is the template translators start from, made with WP-CLI from the PHP files and the built scripts. Refresh it after `npm run build` when texts have changed, from the plugin's folder:
+
+```
+wp i18n make-pot . languages/windrose-towlines.pot --exclude=node_modules,vendor,tests,src,bin,stubs,dist --headers='{"Report-Msgid-Bugs-To":"https://github.com/webpresencecare/windrose-towlines/issues"}'
+```
 
 On GitHub (`.github/workflows/ci.yml`, every push to `main` and every pull request): php -l on PHP 8.4 and 8.5, PHPCS, PHPStan (PHP 8.4), JavaScript and style lint with a fresh build equal to the committed `build/`, PHPUnit multisite and single site on PHP 8.4 and 8.5, each against the newest WordPress release and the nightly. Playwright stays local (it needs a running network).
 
 ## Status
 
-Updates come from this repository's GitHub releases: each download is checked against the sha256 digest GitHub publishes before it is installed. A release that needs a newer WordPress or PHP than the site has is not installed: WordPress refuses it where it checks, and the plugin's updater refuses the download in every other case. A wordpress.org version may come later, after independent reviews.
+Updates come from this repository's GitHub releases, with no opt-in: when WordPress checks for plugin updates, the bundled update library asks GitHub's API (api.github.com) for the latest release, sending the repository name and a "Windrose" User-Agent, nothing about the site (answers are kept 12 hours). The download comes from one of GitHub's file hosts (objects.githubusercontent.com, release-assets.githubusercontent.com or github-releases.githubusercontent.com) and is checked against the sha256 digest GitHub publishes before it is installed. A release that needs a newer WordPress or PHP than the site has is not installed: WordPress refuses it where it checks, and the plugin's updater refuses the download in every other case. The plugin is not on wordpress.org.
 
 ## Security
 
@@ -102,6 +110,6 @@ Reviews, tests and issues are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 I write this plugin with Claude Code (Anthropic's AI coding assistant): I design each feature, test it on real sites and review every release. Commits written with Claude say so in a `Co-Authored-By` line. Human review is especially welcome.
 
-## Licence
+## License
 
-GPL-2.0-or-later.
+GPL-2.0-or-later. The built scripts contain code of npm packages under their own licenses (most of them MIT): `build/third-party-notices.txt`, also in the release zip, names each one with its version and its license text.

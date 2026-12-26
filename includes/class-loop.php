@@ -1,7 +1,7 @@
 <?php
 /**
- * The front end: a Query Loop whose `query` attribute holds QUERY_KEY (set by the block's Sites control, in Advanced
- * Query Loop's Extensions panel) lists posts of other sites.
+ * The front end: a Query Loop whose `query` attribute holds QUERY_KEY (set by the block's Network content control, in
+ * Advanced Query Loop's Extensions panel) lists posts of other sites.
  *
  * - The Post Template's render callback is wrapped (register_block_type_args): for such a query it renders one page
  *   chosen from the index (Index::page(), two queries), site by site: one switch per site present on the page, the

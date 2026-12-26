@@ -6,7 +6,8 @@
  * - GET /groups: the reading groups, the post types and language groups to choose from, the addresses of the sites
  *   they name, the index's state and the uninstall setting. POST /groups { groups }: saves the whole list (checked),
  *   then resyncs the index.
- * - GET /sites?search=: up to 20 sites of this network matching an address or a name, for the site pickers.
+ * - GET /sites?search=: up to 20 sites of this network whose address (domain or path) matches, each with its name,
+ *   for the site pickers.
  * - POST /index/rebuild: empties the index, queues every shared site and fills a first batch.
  * - POST /settings { delete_data }: whether deleting the plugin deletes the groups.
  *
@@ -228,7 +229,8 @@ final class Rest {
 	}
 
 	/**
-	 * GET /sites: up to SEARCH_MAX sites matching an address, or a name among the first matches.
+	 * GET /sites: up to SEARCH_MAX sites whose address matches (WordPress searches the domain and the path, not the
+	 * site's name), each with its name.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response

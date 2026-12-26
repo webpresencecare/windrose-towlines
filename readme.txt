@@ -4,7 +4,7 @@ Tags: multisite, network, query loop, multilingual, aggregation
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.2.3
+Stable tag: 0.2.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,11 +37,11 @@ Security: please report vulnerabilities privately through GitHub: https://github
 
 == External services ==
 
-None. Windrose Towlines only reads posts of the same network, on the server. The bundled update library contacts the GitHub API (api.github.com) to check for and download updates of Windrose plugins: sent are the repository name and a "Windrose" User-Agent. GitHub terms: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service, privacy: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+GitHub, for updates only. The bundled update library contacts the GitHub API (api.github.com) to check for updates of Windrose plugins, and downloads them from GitHub's file hosts (objects.githubusercontent.com, release-assets.githubusercontent.com or github-releases.githubusercontent.com): sent are the repository name and a "Windrose" User-Agent. Nothing else leaves the network: Windrose Towlines reads the posts of the same network on the server. GitHub terms: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service, privacy: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
 
 == Privacy ==
 
-Windrose Towlines keeps no personal data and sets no cookies.
+Windrose Towlines keeps no personal data and sets no cookies. Its network index holds, for each published post of a shared site, the site, the post ID, the post type, the dates and the slugs of its terms, never its content or its author.
 
 == Uninstall ==
 
@@ -70,6 +70,13 @@ Turn on "RSS feed" in the group (Network Admin, Settings, Windrose Towlines). Ea
 Yes. I write the Windrose plugins and themes with Claude Code, Anthropic's AI coding assistant: I design each feature, test it on real sites and review every release, and every commit written with Claude says so. Independent reviews are welcome on GitHub.
 
 == Changelog ==
+
+= 0.2.4 =
+* Network screen: the text about the index now says that it also holds the slugs of each post's terms (it has since 0.2.0).
+* The External services section of the readme now says plainly that the update check contacts GitHub.
+* The release zip now holds a translations template (languages/windrose-towlines.pot) and build/third-party-notices.txt: the npm packages inside the built scripts, each with its version and license.
+* The External services section names the hosts updates are downloaded from.
+* Windrose Common 1.5.2 (comments only). No other change in behavior.
 
 = 0.2.3 =
 * A release that needs a newer WordPress or PHP than the site has is not installed: WordPress refuses it where it checks, and the plugin's updater refuses the download in every other case. Each release now says its minimum versions, and the bundled update library passes them to WordPress with the update offer and the "View details" window. No automatic update is started for such a release.
