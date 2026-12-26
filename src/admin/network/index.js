@@ -22,7 +22,7 @@ import {
 	ToggleControl,
 } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews/wp';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, _n, _nx, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import apiFetch from '@wordpress/api-fetch';
 
@@ -114,10 +114,11 @@ function summary( members, count ) {
 	}
 	return sprintf(
 		/* translators: 1: what was chosen (for example "2 sites, 1 language group"), 2: number of sites in the end. */
-		_n(
+		_nx(
 			'%1$s (%2$d site)',
 			'%1$s (%2$d sites)',
 			count,
+			'what was chosen and the number of sites in the end',
 			'windrose-towlines'
 		),
 		parts.join( ', ' ),

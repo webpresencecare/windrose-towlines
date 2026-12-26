@@ -11,7 +11,7 @@ import {
 	Notice,
 	BaseControl,
 } from '@wordpress/components';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, _nx, sprintf } from '@wordpress/i18n';
 
 const config = window.windroseTowlinesEditor || { groups: [] };
 const KEY = config.key || 'windroseTowlines';
@@ -82,10 +82,11 @@ function NetworkControl( { attributes, setAttributes } ) {
 					key={ group.id }
 					label={ sprintf(
 						/* translators: 1: reading group name, 2: number of sites. */
-						_n(
+						_nx(
 							'%1$s (%2$d site)',
 							'%1$s (%2$d sites)',
 							group.sites.length,
+							'reading group name and its number of sites',
 							'windrose-towlines'
 						),
 						group.label,

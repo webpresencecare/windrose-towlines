@@ -1,216 +1,199 @@
-# French translation of Windrose Towlines - Network Content 0.2.4.
+# French translation of Windrose Towlines - Network Content 0.2.6.
 # This file is distributed under the same license as the plugin (GPL-2.0-or-later).
 msgid ""
 msgstr ""
+"Project-Id-Version: Windrose Towlines - Network Content 0.2.6\n"
+"Report-Msgid-Bugs-To: https://github.com/webpresencecare/windrose-towlines/issues\n"
+"POT-Creation-Date: 2026-12-26T13:26:28+01:00\n"
 "PO-Revision-Date: 2026-12-26 08:21:18+0000\n"
+"Language: fr_FR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 "X-Generator: GlotPress/4.1.0\n"
-"Language: fr_FR\n"
-"Project-Id-Version: Windrose Towlines - Network Content 0.2.4\n"
 "X-Domain: windrose-towlines\n"
 
-#: build/admin/network.js:237
-msgid "For each published post the index holds its site, ID, type, dates and the slugs of its terms, never its content. It follows every change on its own; rebuild it after changes made outside WordPress (for example a database import)."
-msgstr "Pour chaque publication publiée, l’index contient son site, son ID, son type, ses dates et les slugs de ses termes, jamais son contenu. Il suit chaque modification de lui-même ; reconstruisez-le après des modifications faites en dehors de WordPress (par exemple une importation de base de données)."
+#. Plugin Name of the plugin
+#: windrose-towlines.php:3
+msgid "Windrose Towlines - Network Content"
+msgstr "Windrose Towlines - Contenu du réseau"
 
-#: build/admin/network.js:234
-msgid "Delete reading group"
-msgstr "Supprimer le groupe de lecture"
+#. Plugin URI of the plugin
+#: windrose-towlines.php:4
+msgid "https://www.webpresencecare.com/plugins"
+msgstr "https://www.webpresencecare.com/plugins"
 
-#: build/admin/network.js:234
-msgid "The group could not be deleted."
-msgstr "Le groupe n’a pas pu être supprimé."
+#. Description of the plugin
+#: windrose-towlines.php:5
+msgid "Network content for WordPress multisite networks: list posts of other sites in an Advanced Query Loop block, by reading groups set in Network Admin."
+msgstr "Contenu du réseau pour les réseaux multisites WordPress : listez les publications d’autres sites dans un bloc Advanced Query Loop, grâce à des groupes de lecture définis dans l’Admin du réseau."
 
-#. translators: %s: group name.
-#: build/admin/network.js:234
-msgid "Delete the reading group “%s”? Its reading sites no longer list the posts of its shared sites through this group, its RSS feed stops, and groups that read it lose its shared sites. The posts stay on their sites."
-msgstr "Supprimer le groupe de lecture « %s » ? Ses sites lecteurs n’afficheront plus les publications de ses sites partagés par l’intermédiaire de ce groupe, son flux RSS s’arrêtera, et les groupes qui le lisent perdront ses sites partagés. Les publications restent sur leurs sites."
+#. Author of the plugin
+#: windrose-towlines.php:9
+msgid "Patricia BT"
+msgstr "Patricia BT"
 
-#. translators: 1: Plugin name, 2: PHP version the new plugin version needs, 3:
-#. PHP version of this server.
-#: common/includes/class-updater.php:380
-msgid "%1$s was not updated: the new version needs PHP %2$s or newer, and this server runs PHP %3$s."
-msgstr "L’extension %1$s n’a pas été mise à jour : la nouvelle version nécessite PHP %2$s ou une version ultérieure, et ce serveur utilise PHP %3$s."
+#. Author URI of the plugin
+#: windrose-towlines.php:10
+msgid "https://patriciabt.com"
+msgstr "https://patriciabt.com"
 
-#. translators: 1: Plugin name, 2: WordPress version the new plugin version
-#. needs, 3: WordPress version of this site.
+#: common/includes/class-updater.php:330
+msgid "This update package belongs to another plugin. Update stopped."
+msgstr "Ce paquet de mise à jour appartient à une autre extension. Mise à jour interrompue."
+
+#: common/includes/class-updater.php:338
+msgid "This update package is not the latest release of the plugin. Check for updates again."
+msgstr "Ce paquet de mise à jour n’est pas la dernière version publiée de l’extension. Vérifiez à nouveau les mises à jour."
+
+#. translators: 1: Plugin name, 2: WordPress version the new plugin version needs, 3: WordPress version of this site.
 #: common/includes/class-updater.php:368
+#, php-format
 msgid "%1$s was not updated: the new version needs WordPress %2$s or newer, and this site runs WordPress %3$s."
 msgstr "L’extension %1$s n’a pas été mise à jour : la nouvelle version nécessite WordPress %2$s ou une version ultérieure, et ce site utilise WordPress %3$s."
 
+#. translators: 1: Plugin name, 2: PHP version the new plugin version needs, 3: PHP version of this server.
+#: common/includes/class-updater.php:380
+#, php-format
+msgid "%1$s was not updated: the new version needs PHP %2$s or newer, and this server runs PHP %3$s."
+msgstr "L’extension %1$s n’a pas été mise à jour : la nouvelle version nécessite PHP %2$s ou une version ultérieure, et ce serveur utilise PHP %3$s."
+
+#: common/includes/class-updater.php:423
+msgid "The update package could not be downloaded from GitHub."
+msgstr "Le paquet de mise à jour n’a pas pu être téléchargé depuis GitHub."
+
+#: common/includes/class-updater.php:505
+msgid "This file name or release is not valid."
+msgstr "Ce nom de fichier ou cette version publiée n’est pas valide."
+
+#: common/includes/class-updater.php:507
+msgid "The file could not be downloaded from GitHub."
+msgstr "Le fichier n’a pas pu être téléchargé depuis GitHub."
+
+#: common/includes/class-updater.php:528
+msgid "GitHub has no release with this file."
+msgstr "GitHub n’a aucune version publiée contenant ce fichier."
+
+#: common/includes/class-updater.php:531
+msgid "The file on GitHub is larger than expected. Download stopped."
+msgstr "Le fichier sur GitHub est plus volumineux que prévu. Téléchargement interrompu."
+
+#: common/includes/class-updater.php:539
+msgid "The downloaded file does not match its published checksum. Download stopped."
+msgstr "Le fichier téléchargé ne correspond pas à sa somme de contrôle publiée. Téléchargement interrompu."
+
+#: common/includes/class-updater.php:594
+msgid "The update package does not match its published checksum. Update stopped."
+msgstr "Le paquet de mise à jour ne correspond pas à sa somme de contrôle publiée. Mise à jour interrompue."
+
+#: common/includes/class-updater.php:597
+msgid "The update package does not have the expected folder. Update stopped."
+msgstr "Le paquet de mise à jour ne contient pas le dossier attendu. Mise à jour interrompue."
+
+#: common/includes/class-updater.php:726
+msgid "Windrose no longer uses a GitHub token: update Windrose Helm."
+msgstr "Windrose n’utilise plus de jeton GitHub : mettez à jour Windrose Helm."
+
+#: includes/class-admin.php:72
+msgid "Settings"
+msgstr "Réglages"
+
+#: includes/class-admin.php:84
+msgid "This screen needs JavaScript."
+msgstr "Cet écran nécessite JavaScript."
+
+#. translators: 1: number of sites, 2: number of rows.
+#: includes/class-cli.php:50
+#, php-format
+msgid "Index rebuilt: %1$d sites, %2$d posts."
+msgstr "Index reconstruit : %1$d sites, %2$d publications."
+
+#: includes/class-cli.php:76
+msgid "The index differs from the posts: run wp windrose-towlines rebuild."
+msgstr "L’index diffère des publications : lancez wp windrose-towlines rebuild."
+
+#: includes/class-cli.php:78
+msgid "The index matches the posts."
+msgstr "L’index correspond aux publications."
+
+#. translators: 1: group name, 2: number of reading sites, 3: number of shared sites, 4: post types.
+#: includes/class-cli.php:93
+#, php-format
+msgid "%1$s: %2$d reading sites, %3$d shared sites, %4$s"
+msgstr "%1$s : %2$d sites lecteurs, %3$d sites partagés, %4$s"
+
+#. translators: 1: number of rows, 2: number of sites.
+#: includes/class-cli.php:96
+#, php-format
+msgid "Index: %1$d posts, %2$d sites waiting."
+msgstr "Index : %1$d publications, %2$d sites en attente."
+
+#: includes/class-feed.php:179
+msgid "This feed does not exist."
+msgstr "Ce flux n’existe pas."
+
+#. translators: 1: site name, 2: reading group name.
+#: includes/class-feed.php:224
+#, php-format
+msgid "%1$s: %2$s"
+msgstr "%1$s : %2$s"
+
+#: includes/class-groups.php:154
+msgid "Two groups have the same ID."
+msgstr "Deux groupes ont le même ID."
+
+#: includes/class-groups.php:158
+msgid "Every group needs a name."
+msgstr "Chaque groupe a besoin d’un nom."
+
 #. translators: %s: group name.
-#: build/admin/network.js:238
-msgid "%s saved."
-msgstr "%s enregistré."
-
-#: build/admin/network.js:237
-msgid "Settings saved."
-msgstr "Réglages enregistrés."
-
-#: build/admin/network.js:237
-msgid "The index is always deleted with the plugin."
-msgstr "L’index est toujours supprimé avec l’extension."
-
-#: build/admin/network.js:237
-msgid "Also delete the reading groups"
-msgstr "Supprimer aussi les groupes de lecture"
-
-#: build/admin/network.js:237
-msgid "When the plugin is deleted"
-msgstr "Lors de la suppression de l’extension"
-
-#: build/admin/network.js:237
-msgid "Rebuild the index"
-msgstr "Reconstruire l’index"
-
-#: build/admin/network.js:237
-msgid "The index is being rebuilt."
-msgstr "L’index est en cours de reconstruction."
-
-#. translators: %d: number of sites.
-#: build/admin/network.js:237
-msgid "%d site is still being added."
-msgid_plural "%d sites are still being added."
-msgstr[0] "%d site est encore en cours d’ajout."
-msgstr[1] "%d sites sont encore en cours d’ajout."
-
-#. translators: %d: number of posts.
-#: build/admin/network.js:236
-msgid "%d post of the shared sites is in the index."
-msgid_plural "%d posts of the shared sites are in the index."
-msgstr[0] "%d publication des sites partagés est dans l’index."
-msgstr[1] "%d publications des sites partagés sont dans l’index."
-
-#: build/admin/network.js:235
-msgid "Index"
-msgstr "Index"
-
-#: build/admin/network.js:235
-msgid "No reading group yet."
-msgstr "Aucun groupe de lecture pour l’instant."
-
-#: build/admin/network.js:235
-msgid "A reading group lets its reading sites list the posts of its shared sites. A site may be in several groups."
-msgstr "Un groupe de lecture permet à ses sites lecteurs de lister les publications de ses sites partagés. Un site peut faire partie de plusieurs groupes."
-
-#: build/admin/network.js:235
-msgid "Reading groups"
-msgstr "Groupes de lecture"
+#: includes/class-groups.php:163
+#, php-format
+msgid "Two groups are called %s."
+msgstr "Deux groupes s’appellent %s."
 
 #. translators: %s: group name.
-#: build/admin/network.js:235
-msgid "%s deleted."
-msgstr "%s supprimé."
+#: includes/class-groups.php:168
+#, php-format
+msgid "Choose at least one post type for %s."
+msgstr "Choisissez au moins un type de publication pour %s."
 
-#: build/admin/network.js:234
-msgid "Delete"
-msgstr "Supprimer"
+#. translators: %s: group name.
+#: includes/class-groups.php:175
+#, php-format
+msgid "%s ends up reading itself through other groups."
+msgstr "%s finit par se lire lui-même à travers d’autres groupes."
 
-#: build/admin/network.js:234
-msgid "Edit"
-msgstr "Modifier"
+#: build/admin/editor.js:1
+msgid "Network content"
+msgstr "Contenu du réseau"
 
-#: build/admin/network.js:234
-msgid "Off"
-msgstr "Désactivé"
+#: build/admin/editor.js:1
+msgid "List posts of other sites (Windrose Towlines). The editor shows this site’s posts; preview the page to see the network list. Taxonomy filters apply on every site by term slug: create the same terms (same slugs) on this site to choose them."
+msgstr "Lister les publications d’autres sites (Windrose Towlines). L’éditeur affiche les publications de ce site ; prévisualisez la page pour voir la liste du réseau. Les filtres de taxonomie s’appliquent sur chaque site selon le slug du terme : créez les mêmes termes (mêmes slugs) sur ce site pour pouvoir les choisir."
 
-#: build/admin/network.js:233
-msgid "Save"
-msgstr "Enregistrer"
+#. translators: 1: reading group name, 2: number of sites.
+#: build/admin/editor.js:2
+msgctxt "reading group name and its number of sites"
+msgid "%1$s (%2$d site)"
+msgid_plural "%1$s (%2$d sites)"
+msgstr[0] "%1$s (%2$d site)"
+msgstr[1] "%1$s (%2$d sites)"
 
-#: build/admin/network.js:233 build/admin/network.js:234
-msgid "Cancel"
-msgstr "Annuler"
+#: build/admin/editor.js:2
+msgid "Only these sites (optional)"
+msgstr "Uniquement ces sites (facultatif)"
 
-#: build/admin/network.js:233
-msgid "Each reading site offers the newest posts of the shared sites (excerpts only); the address is shown once the group is saved."
-msgstr "Chaque site lecteur propose les publications les plus récentes des sites partagés (extraits uniquement) ; l’adresse s’affiche une fois le groupe enregistré."
+#. translators: 1: post types the block lists, 2: post types the chosen groups share.
+#: build/admin/editor.js:3
+msgid "The chosen groups do not share %1$s (they share %2$s): those posts are not listed."
+msgstr "Les groupes choisis ne partagent pas %1$s (ils partagent %2$s) : ces publications ne sont pas listées."
 
-#. translators: %s: the end of a feed address, for example feed/towlines/3/.
-#: build/admin/network.js:233
-msgid "Each reading site offers the newest posts of the shared sites (excerpts only) at its address followed by %s."
-msgstr "Chaque site lecteur propose les publications les plus récentes des sites partagés (extraits uniquement) à son adresse suivie de %s."
-
-#: build/admin/network.js:232 build/admin/network.js:234
-msgid "RSS feed"
-msgstr "Flux RSS"
-
-#: build/admin/network.js:232 build/admin/network.js:234
-msgid "Post types"
-msgstr "Types de publication"
-
-#: build/admin/network.js:232
-msgid "Their published posts can be listed by the reading sites. The posts stay on their sites; a click opens them there."
-msgstr "Leurs publications publiées peuvent être listées par les sites lecteurs. Les publications restent sur leur site ; un clic les ouvre sur ce site."
-
-#: build/admin/network.js:232 build/admin/network.js:234
-msgid "Shared sites"
-msgstr "Sites partagés"
-
-#: build/admin/network.js:232
-msgid "These sites may list the posts of the shared sites, in a Query Loop of Advanced Query Loop."
-msgstr "Ces sites peuvent lister les publications des sites partagés, dans un bloc Boucle de requête d’Advanced Query Loop."
-
-#: build/admin/network.js:232 build/admin/network.js:234
-msgid "Reading sites"
-msgstr "Sites lecteurs"
-
-#: build/admin/network.js:232 build/admin/network.js:234
-msgid "Name"
-msgstr "Nom"
-
-#: build/admin/network.js:232
-msgid "The group could not be saved."
-msgstr "Le groupe n’a pas pu être enregistré."
-
-#: build/admin/network.js:232 build/admin/network.js:235
-msgid "Add a reading group"
-msgstr "Ajouter un groupe de lecture"
-
-#: build/admin/network.js:232
-msgid "Edit reading group"
-msgstr "Modifier le groupe de lecture"
-
-#: build/admin/network.js:232
-msgid "Shared sites of other groups"
-msgstr "Sites partagés d’autres groupes"
-
-#: build/admin/network.js:232
-msgid "Language groups (Windrose Sabir)"
-msgstr "Groupes de langues (Windrose Sabir)"
-
-#: build/admin/network.js:232
-msgid "Sites"
-msgstr "Sites"
-
-#: build/admin/network.js:232
-msgid "New sites join on their own."
-msgstr "Les nouveaux sites sont ajoutés automatiquement."
-
-#: build/admin/network.js:232
-msgid "Every site of the network"
-msgstr "Tous les sites du réseau"
-
-#: build/admin/network.js:232
-msgid "None"
-msgstr "Aucun"
-
-#. translators: %d: number of reading groups.
-#: build/admin/network.js:231
-msgid "%d group"
-msgid_plural "%d groups"
-msgstr[0] "%d groupe"
-msgstr[1] "%d groupes"
-
-#. translators: %d: number of language groups.
-#: build/admin/network.js:230
-msgid "%d language group"
-msgid_plural "%d language groups"
-msgstr[0] "%d groupe de langues"
-msgstr[1] "%d groupes de langues"
+#. translators: Shown when a reading group includes all sites of the network.
+#: build/admin/network.js:228
+msgid "Every site"
+msgstr "Tous les sites"
 
 #. translators: %d: number of sites.
 #: build/admin/network.js:229
@@ -219,167 +202,198 @@ msgid_plural "%d sites"
 msgstr[0] "%d site"
 msgstr[1] "%d sites"
 
-#. translators: Shown when a reading group includes all sites of the network.
-#: build/admin/network.js:228
-msgid "Every site"
-msgstr "Tous les sites"
+#. translators: %d: number of language groups.
+#: build/admin/network.js:230
+msgid "%d language group"
+msgid_plural "%d language groups"
+msgstr[0] "%d groupe de langues"
+msgstr[1] "%d groupes de langues"
 
-#. translators: 1: post types the block lists, 2: post types the chosen groups
-#. share.
-#: build/admin/editor.js:3
-msgid "The chosen groups do not share %1$s (they share %2$s): those posts are not listed."
-msgstr "Les groupes choisis ne partagent pas %1$s (ils partagent %2$s) : ces publications ne sont pas listées."
+#. translators: %d: number of reading groups.
+#: build/admin/network.js:231
+msgid "%d group"
+msgid_plural "%d groups"
+msgstr[0] "%d groupe"
+msgstr[1] "%d groupes"
 
-#: build/admin/editor.js:2
-msgid "Only these sites (optional)"
-msgstr "Uniquement ces sites (facultatif)"
-
-#. translators: 1: reading group name, 2: number of sites.
-#. translators: 1: what was chosen (for example "2 sites, 1 language group"),
-#. 2: number of sites in the end.
-#: build/admin/editor.js:2 build/admin/network.js:232
+#. translators: 1: what was chosen (for example "2 sites, 1 language group"), 2: number of sites in the end.
+#: build/admin/network.js:232
+msgctxt "what was chosen and the number of sites in the end"
 msgid "%1$s (%2$d site)"
 msgid_plural "%1$s (%2$d sites)"
 msgstr[0] "%1$s (%2$d site)"
 msgstr[1] "%1$s (%2$d sites)"
 
-#: build/admin/editor.js:1
-msgid "List posts of other sites (Windrose Towlines). The editor shows this site’s posts; preview the page to see the network list. Taxonomy filters apply on every site by term slug: create the same terms (same slugs) on this site to choose them."
-msgstr "Lister les publications d’autres sites (Windrose Towlines). L’éditeur affiche les publications de ce site ; prévisualisez la page pour voir la liste du réseau. Les filtres de taxonomie s’appliquent sur chaque site selon le slug du terme : créez les mêmes termes (mêmes slugs) sur ce site pour pouvoir les choisir."
+#: build/admin/network.js:232
+msgid "None"
+msgstr "Aucun"
 
-#: build/admin/editor.js:1
-msgid "Network content"
-msgstr "Contenu du réseau"
+#: build/admin/network.js:232
+msgid "Every site of the network"
+msgstr "Tous les sites du réseau"
+
+#: build/admin/network.js:232
+msgid "New sites join on their own."
+msgstr "Les nouveaux sites sont ajoutés automatiquement."
+
+#: build/admin/network.js:232
+msgid "Sites"
+msgstr "Sites"
+
+#: build/admin/network.js:232
+msgid "Language groups (Windrose Sabir)"
+msgstr "Groupes de langues (Windrose Sabir)"
+
+#: build/admin/network.js:232
+msgid "Shared sites of other groups"
+msgstr "Sites partagés d’autres groupes"
+
+#: build/admin/network.js:232
+msgid "Edit reading group"
+msgstr "Modifier le groupe de lecture"
+
+#: build/admin/network.js:232 build/admin/network.js:235
+msgid "Add a reading group"
+msgstr "Ajouter un groupe de lecture"
+
+#: build/admin/network.js:232
+msgid "The group could not be saved."
+msgstr "Le groupe n’a pas pu être enregistré."
+
+#: build/admin/network.js:232 build/admin/network.js:234
+msgid "Name"
+msgstr "Nom"
+
+#: build/admin/network.js:232 build/admin/network.js:234
+msgid "Reading sites"
+msgstr "Sites lecteurs"
+
+#: build/admin/network.js:232
+msgid "These sites may list the posts of the shared sites, in a Query Loop of Advanced Query Loop."
+msgstr "Ces sites peuvent lister les publications des sites partagés, dans un bloc Boucle de requête d’Advanced Query Loop."
+
+#: build/admin/network.js:232 build/admin/network.js:234
+msgid "Shared sites"
+msgstr "Sites partagés"
+
+#: build/admin/network.js:232
+msgid "Their published posts can be listed by the reading sites. The posts stay on their sites; a click opens them there."
+msgstr "Leurs publications publiées peuvent être listées par les sites lecteurs. Les publications restent sur leur site ; un clic les ouvre sur ce site."
+
+#: build/admin/network.js:232 build/admin/network.js:234
+msgid "Post types"
+msgstr "Types de publication"
+
+#: build/admin/network.js:232 build/admin/network.js:234
+msgid "RSS feed"
+msgstr "Flux RSS"
+
+#. translators: %s: the end of a feed address, for example feed/towlines/3/.
+#: build/admin/network.js:233
+msgid "Each reading site offers the newest posts of the shared sites (excerpts only) at its address followed by %s."
+msgstr "Chaque site lecteur propose les publications les plus récentes des sites partagés (extraits uniquement) à son adresse suivie de %s."
+
+#: build/admin/network.js:233
+msgid "Each reading site offers the newest posts of the shared sites (excerpts only); the address is shown once the group is saved."
+msgstr "Chaque site lecteur propose les publications les plus récentes des sites partagés (extraits uniquement) ; l’adresse s’affiche une fois le groupe enregistré."
+
+#: build/admin/network.js:233 build/admin/network.js:234
+msgid "Cancel"
+msgstr "Annuler"
+
+#: build/admin/network.js:233
+msgid "Save"
+msgstr "Enregistrer"
 
 #. translators: %s: group name.
-#: includes/class-groups.php:175
-msgid "%s ends up reading itself through other groups."
-msgstr "%s finit par se lire lui-même à travers d’autres groupes."
+#: build/admin/network.js:234
+msgid "Delete the reading group “%s”? Its reading sites no longer list the posts of its shared sites through this group, its RSS feed stops, and groups that read it lose its shared sites. The posts stay on their sites."
+msgstr "Supprimer le groupe de lecture « %s » ? Ses sites lecteurs n’afficheront plus les publications de ses sites partagés par l’intermédiaire de ce groupe, son flux RSS s’arrêtera, et les groupes qui le lisent perdront ses sites partagés. Les publications restent sur leurs sites."
+
+#: build/admin/network.js:234
+msgid "The group could not be deleted."
+msgstr "Le groupe n’a pas pu être supprimé."
+
+#: build/admin/network.js:234
+msgid "Delete"
+msgstr "Supprimer"
+
+#: build/admin/network.js:234
+msgid "Off"
+msgstr "Désactivé"
+
+#: build/admin/network.js:234
+msgid "Edit"
+msgstr "Modifier"
+
+#: build/admin/network.js:234
+msgid "Delete reading group"
+msgstr "Supprimer le groupe de lecture"
 
 #. translators: %s: group name.
-#: includes/class-groups.php:168
-msgid "Choose at least one post type for %s."
-msgstr "Choisissez au moins un type de publication pour %s."
+#: build/admin/network.js:235
+msgid "%s deleted."
+msgstr "%s supprimé."
+
+#: build/admin/network.js:235
+msgid "Reading groups"
+msgstr "Groupes de lecture"
+
+#: build/admin/network.js:235
+msgid "A reading group lets its reading sites list the posts of its shared sites. A site may be in several groups."
+msgstr "Un groupe de lecture permet à ses sites lecteurs de lister les publications de ses sites partagés. Un site peut faire partie de plusieurs groupes."
+
+#: build/admin/network.js:235
+msgid "No reading group yet."
+msgstr "Aucun groupe de lecture pour l’instant."
+
+#: build/admin/network.js:235
+msgid "Index"
+msgstr "Index"
+
+#. translators: %d: number of posts.
+#: build/admin/network.js:236
+msgid "%d post of the shared sites is in the index."
+msgid_plural "%d posts of the shared sites are in the index."
+msgstr[0] "%d publication des sites partagés est dans l’index."
+msgstr[1] "%d publications des sites partagés sont dans l’index."
+
+#. translators: %d: number of sites.
+#: build/admin/network.js:237
+msgid "%d site is still being added."
+msgid_plural "%d sites are still being added."
+msgstr[0] "%d site est encore en cours d’ajout."
+msgstr[1] "%d sites sont encore en cours d’ajout."
+
+#: build/admin/network.js:237
+msgid "For each published post the index holds its site, ID, type, dates and the slugs of its terms, never its content. It follows every change on its own; rebuild it after changes made outside WordPress (for example a database import)."
+msgstr "Pour chaque publication publiée, l’index contient son site, son ID, son type, ses dates et les slugs de ses termes, jamais son contenu. Il suit chaque modification de lui-même ; reconstruisez-le après des modifications faites en dehors de WordPress (par exemple une importation de base de données)."
+
+#: build/admin/network.js:237
+msgid "The index is being rebuilt."
+msgstr "L’index est en cours de reconstruction."
+
+#: build/admin/network.js:237
+msgid "Rebuild the index"
+msgstr "Reconstruire l’index"
+
+#: build/admin/network.js:237
+msgid "When the plugin is deleted"
+msgstr "Lors de la suppression de l’extension"
+
+#: build/admin/network.js:237
+msgid "Also delete the reading groups"
+msgstr "Supprimer aussi les groupes de lecture"
+
+#: build/admin/network.js:237
+msgid "The index is always deleted with the plugin."
+msgstr "L’index est toujours supprimé avec l’extension."
+
+#: build/admin/network.js:237
+msgid "Settings saved."
+msgstr "Réglages enregistrés."
 
 #. translators: %s: group name.
-#: includes/class-groups.php:163
-msgid "Two groups are called %s."
-msgstr "Deux groupes s’appellent %s."
-
-#: includes/class-groups.php:158
-msgid "Every group needs a name."
-msgstr "Chaque groupe a besoin d’un nom."
-
-#: includes/class-groups.php:154
-msgid "Two groups have the same ID."
-msgstr "Deux groupes ont le même ID."
-
-#. translators: 1: site name, 2: reading group name.
-#: includes/class-feed.php:224
-msgid "%1$s: %2$s"
-msgstr "%1$s : %2$s"
-
-#: includes/class-feed.php:179
-msgid "This feed does not exist."
-msgstr "Ce flux n’existe pas."
-
-#. translators: 1: number of rows, 2: number of sites.
-#: includes/class-cli.php:96
-msgid "Index: %1$d posts, %2$d sites waiting."
-msgstr "Index : %1$d publications, %2$d sites en attente."
-
-#. translators: 1: group name, 2: number of reading sites, 3: number of shared
-#. sites, 4: post types.
-#: includes/class-cli.php:93
-msgid "%1$s: %2$d reading sites, %3$d shared sites, %4$s"
-msgstr "%1$s : %2$d sites lecteurs, %3$d sites partagés, %4$s"
-
-#: includes/class-cli.php:78
-msgid "The index matches the posts."
-msgstr "L’index correspond aux publications."
-
-#: includes/class-cli.php:76
-msgid "The index differs from the posts: run wp windrose-towlines rebuild."
-msgstr "L’index diffère des publications : lancez wp windrose-towlines rebuild."
-
-#. translators: 1: number of sites, 2: number of rows.
-#: includes/class-cli.php:50
-msgid "Index rebuilt: %1$d sites, %2$d posts."
-msgstr "Index reconstruit : %1$d sites, %2$d publications."
-
-#: includes/class-admin.php:84
-msgid "This screen needs JavaScript."
-msgstr "Cet écran nécessite JavaScript."
-
-#: includes/class-admin.php:72
-msgid "Settings"
-msgstr "Réglages"
-
-#: common/includes/class-updater.php:726
-msgid "Windrose no longer uses a GitHub token: update Windrose Helm."
-msgstr "Windrose n’utilise plus de jeton GitHub : mettez à jour Windrose Helm."
-
-#: common/includes/class-updater.php:597
-msgid "The update package does not have the expected folder. Update stopped."
-msgstr "Le paquet de mise à jour ne contient pas le dossier attendu. Mise à jour interrompue."
-
-#: common/includes/class-updater.php:594
-msgid "The update package does not match its published checksum. Update stopped."
-msgstr "Le paquet de mise à jour ne correspond pas à sa somme de contrôle publiée. Mise à jour interrompue."
-
-#: common/includes/class-updater.php:539
-msgid "The downloaded file does not match its published checksum. Download stopped."
-msgstr "Le fichier téléchargé ne correspond pas à sa somme de contrôle publiée. Téléchargement interrompu."
-
-#: common/includes/class-updater.php:531
-msgid "The file on GitHub is larger than expected. Download stopped."
-msgstr "Le fichier sur GitHub est plus volumineux que prévu. Téléchargement interrompu."
-
-#: common/includes/class-updater.php:528
-msgid "GitHub has no release with this file."
-msgstr "GitHub n’a aucune version publiée contenant ce fichier."
-
-#: common/includes/class-updater.php:507
-msgid "The file could not be downloaded from GitHub."
-msgstr "Le fichier n’a pas pu être téléchargé depuis GitHub."
-
-#: common/includes/class-updater.php:505
-msgid "This file name or release is not valid."
-msgstr "Ce nom de fichier ou cette version publiée n’est pas valide."
-
-#: common/includes/class-updater.php:423
-msgid "The update package could not be downloaded from GitHub."
-msgstr "Le paquet de mise à jour n’a pas pu être téléchargé depuis GitHub."
-
-#: common/includes/class-updater.php:338
-msgid "This update package is not the latest release of the plugin. Check for updates again."
-msgstr "Ce paquet de mise à jour n’est pas la dernière version publiée de l’extension. Vérifiez à nouveau les mises à jour."
-
-#: common/includes/class-updater.php:330
-msgid "This update package belongs to another plugin. Update stopped."
-msgstr "Ce paquet de mise à jour appartient à une autre extension. Mise à jour interrompue."
-
-#. Author URI of the plugin
-#: windrose-towlines.php:10
-msgid "https://patriciabt.com"
-msgstr "https://patriciabt.com"
-
-#. Author of the plugin
-#: windrose-towlines.php:9
-msgid "Patricia BT"
-msgstr "Patricia BT"
-
-#. Description of the plugin
-#: windrose-towlines.php:5
-msgid "Network content for WordPress multisite networks: list posts of other sites in an Advanced Query Loop block, by reading groups set in Network Admin."
-msgstr "Contenu du réseau pour les réseaux multisites WordPress : listez les publications d’autres sites dans un bloc Advanced Query Loop, grâce à des groupes de lecture définis dans l’Admin du réseau."
-
-#. Plugin URI of the plugin
-#: windrose-towlines.php:4
-msgid "https://www.webpresencecare.com/plugins"
-msgstr "https://www.webpresencecare.com/plugins"
-
-#. Plugin Name of the plugin
-#: windrose-towlines.php:3
-msgid "Windrose Towlines - Network Content"
-msgstr "Windrose Towlines - Contenu du réseau"
+#: build/admin/network.js:238
+msgid "%s saved."
+msgstr "%s enregistré."
