@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Rest {
 
 	/** REST namespace. */
-	public const NAMESPACE = 'windrose-towlines/v1';
+	public const REST_NAMESPACE = 'windrose-towlines/v1';
 
 	/** Sites returned by a search. */
 	public const SEARCH_MAX = 20;
@@ -55,7 +55,7 @@ final class Rest {
 	public static function routes(): void {
 		$manage = array( __CLASS__, 'can_manage' );
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/groups',
 			array(
 				array(
@@ -78,7 +78,7 @@ final class Rest {
 			)
 		);
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/sites',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -93,7 +93,7 @@ final class Rest {
 			)
 		);
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/index/rebuild',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -102,7 +102,7 @@ final class Rest {
 			)
 		);
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/settings',
 			array(
 				'methods'             => WP_REST_Server::EDITABLE,

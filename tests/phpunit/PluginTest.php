@@ -59,7 +59,7 @@ class PluginTest extends Towlines_TestCase {
 	public function test_registers_routes_and_records_post_types(): void {
 		$routes = rest_get_server()->get_routes();
 		foreach ( array( '/groups', '/sites', '/index/rebuild', '/settings' ) as $route ) {
-			$this->assertArrayHasKey( '/' . Rest::NAMESPACE . $route, $routes );
+			$this->assertArrayHasKey( '/' . Rest::REST_NAMESPACE . $route, $routes );
 		}
 		$site = $this->site( 'events' );
 		switch_to_blog( $site );

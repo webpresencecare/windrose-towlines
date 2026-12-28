@@ -23,7 +23,7 @@ class RestTest extends Towlines_TestCase {
 	 * @return WP_REST_Response
 	 */
 	private function call( string $method, string $route, array $body = array() ): WP_REST_Response {
-		$request = new WP_REST_Request( $method, '/' . Rest::NAMESPACE . $route );
+		$request = new WP_REST_Request( $method, '/' . Rest::REST_NAMESPACE . $route );
 		if ( array() !== $body ) {
 			$request->set_header( 'Content-Type', 'application/json' );
 			$request->set_body( (string) wp_json_encode( $body ) );
@@ -69,7 +69,7 @@ class RestTest extends Towlines_TestCase {
 		$site  = $this->site( 'musician-rock' );
 		$found = $this->call( 'GET', '/sites', array() );
 		$this->assertSame( 200, $found->get_status() );
-		$request = new WP_REST_Request( 'GET', '/' . Rest::NAMESPACE . '/sites' );
+		$request = new WP_REST_Request( 'GET', '/' . Rest::REST_NAMESPACE . '/sites' );
 		$request->set_param( 'search', 'rock' );
 		$rows = rest_do_request( $request )->get_data();
 		$this->assertSame( array( $site ), array_column( $rows, 'id' ) );

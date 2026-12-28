@@ -92,7 +92,7 @@ PHPUnit runs on its own test database, never on a site's data; Advanced Query Lo
 wp i18n make-pot . languages/windrose-towlines.pot --exclude=node_modules,vendor,tests,src,bin,stubs,dist --headers='{"Report-Msgid-Bugs-To":"https://github.com/webpresencecare/windrose-towlines/issues"}'
 ```
 
-On GitHub (`.github/workflows/ci.yml`, every push to `main` and every pull request): php -l on PHP 8.4 and 8.5, PHPCS, PHPStan (PHP 8.4), JavaScript and style lint with a fresh build equal to the committed `build/`, PHPUnit multisite and single site on PHP 8.4 and 8.5, each against the newest WordPress release and the nightly. Playwright stays local (it needs a running network).
+On GitHub (`.github/workflows/ci.yml`, every push to `main` and every pull request): php -l on PHP 8.4, 8.5 and 8.6, PHPCS, PHPStan (PHP 8.4), JavaScript and style lint with a fresh build equal to the committed `build/`, PHPUnit multisite and single site on PHP 8.4, 8.5 and 8.6, each against the newest WordPress release and the nightly. Playwright stays local (it needs a running network).
 
 ## Status
 
